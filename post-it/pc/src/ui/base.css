@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+:root { --ink: #22252B; --soft: #5B6170; --line: #D3D7DF; --bg: #ECEEF2; --accent: #FFE66D; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 14px; }
+button:hover { border-color: var(--soft); }
+:focus-visible { outline: 2px solid #1D4ED8; outline-offset: 2px; }
+button.main { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+button.danger { color: #B4132F; }
+h1 { font-size: 24px; margin: 0; } h2 { font-size: 13px; font-weight: 600; margin: 16px 0 7px; }

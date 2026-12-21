@@ -1,0 +1,10 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src file:; style-src 'self' 'unsafe-inline'"><title>Mes post-it</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="liste.css"></head><body>
+<header><div><h1>Mes post-it</h1><p id="status"></p></div><button id="phone">Relier le téléphone</button><button id="new" class="main">Nouveau post-it</button></header>
+<main id="grid"></main>
+<p id="empty" hidden>Aucun post-it pour l’instant. Crée le premier : il s’affichera sur ton bureau.</p>
+<dialog id="link"><h1>Relier le téléphone</h1>
+<ol><li>Mets le téléphone sur le même Wi-Fi que ce PC.</li><li>Dans l’appli Post-it du téléphone, touche « Relier au PC ».</li><li>Scanne ce code.</li></ol>
+<img id="qr" alt="QR code à scanner avec le téléphone"><p id="qrError" hidden>La liaison n’a pas pu démarrer. Quitte puis relance Post-it.</p>
+<p class="soft">Si Windows demande d’autoriser Post-it sur le réseau, accepte. Garde ce code pour toi : il donne accès à tes post-it.</p>
+<div class="end"><button id="unlink" class="danger">Dissocier</button><button id="done" class="main">Fermer</button></div></dialog>
+<script src="commun.js"></script><script src="liste.js"></script></body></html>

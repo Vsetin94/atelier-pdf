@@ -1,0 +1,192 @@
+{
+ "merge": [
+  {
+   "name": "la plus récente gagne",
+   "a": {
+    "id": "n1",
+    "text": "Pain",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "b": {
+    "id": "n1",
+    "text": "Lait",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 200,
+    "deleted": false
+   },
+   "win": "b"
+  },
+  {
+   "name": "une suppression récente gagne",
+   "a": {
+    "id": "n1",
+    "text": "",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 300,
+    "deleted": true
+   },
+   "b": {
+    "id": "n1",
+    "text": "Lait",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 200,
+    "deleted": false
+   },
+   "win": "a"
+  },
+  {
+   "name": "une édition après suppression gagne",
+   "a": {
+    "id": "n1",
+    "text": "",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 300,
+    "deleted": true
+   },
+   "b": {
+    "id": "n1",
+    "text": "Pain",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 301,
+    "deleted": false
+   },
+   "win": "b"
+  },
+  {
+   "name": "égalité : la suppression gagne",
+   "a": {
+    "id": "n1",
+    "text": "zzz",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "b": {
+    "id": "n1",
+    "text": "",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": true
+   },
+   "win": "b"
+  },
+  {
+   "name": "égalité : texte le plus grand",
+   "a": {
+    "id": "n1",
+    "text": "Lait",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "b": {
+    "id": "n1",
+    "text": "Pain",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "win": "b"
+  },
+  {
+   "name": "égalité : accents et emoji",
+   "a": {
+    "id": "n1",
+    "text": "é🎉",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "b": {
+    "id": "n1",
+    "text": "é～",
+    "paper": "#FFE66D",
+    "shape": "square",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "win": "b"
+  },
+  {
+   "name": "égalité : style",
+   "a": {
+    "id": "n1",
+    "text": "Pain",
+    "paper": "#FFE66D",
+    "shape": "star",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "b": {
+    "id": "n1",
+    "text": "Pain",
+    "paper": "#FFE66D",
+    "shape": "heart",
+    "font": "patrick",
+    "size": 22,
+    "ink": "#22252B",
+    "updatedAt": 100,
+    "deleted": false
+   },
+   "win": "a"
+  }
+ ],
+ "crypto": {
+  "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "aad": "postit-req",
+  "plain": "{\"notes\": [{\"id\": \"n1\", \"text\": \"Café à 14 h 🎉\", \"paper\": \"#FFE66D\", \"shape\": \"square\", \"font\": \"patrick\", \"size\": 22, \"ink\": \"#22252B\", \"updatedAt\": 100, \"deleted\": false}]}",
+  "sealed": "AAECAwQFBgcICQoLPCC4dLGAsTm3Yczwk4AcT7n2pVrBWXNcGhOA/WlLOpIjU8+abGgyW9SETtmo7wjIcdfpr3b2gape509rOtnVzNN6gD/l52JDMHSIHYfufo0asOlABRImCY+YvOBY0t/ipYx73IRjuHvqblfRI1cNX5gUC9GG5x+6f8177aCPAGWZaCDkl+X5YT3TCoMR+m63RpCCQVB10j6uZchGyuLFzrHz+3mMi6kahVn9nL7s9d7gk7dmByUmEyhAi0zPGputxpAw"
+ }
+}

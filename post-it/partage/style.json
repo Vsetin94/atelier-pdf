@@ -1,0 +1,163 @@
+{
+ "shapes": {
+  "square": {
+   "label": "Carré",
+   "path": "M3 3 L97 3 L97 80 L80 97 L3 97 Z",
+   "fold": "M97 80 L80 97 L80 80 Z",
+   "box": [
+    10,
+    10,
+    90,
+    82
+   ]
+  },
+  "rounded": {
+   "label": "Arrondi",
+   "path": "M3.00 25.00 C3.00 10.33 10.33 3.00 25.00 3.00 L75.00 3.00 C89.67 3.00 97.00 10.33 97.00 25.00 L97.00 75.00 C97.00 89.67 89.67 97.00 75.00 97.00 L25.00 97.00 C10.33 97.00 3.00 89.67 3.00 75.00 Z",
+   "box": [
+    11,
+    11,
+    89,
+    89
+   ]
+  },
+  "circle": {
+   "label": "Rond",
+   "path": "M50 3 C75.96 3 97 24.04 97 50 C97 75.96 75.96 97 50 97 C24.04 97 3 75.96 3 50 C3 24.04 24.04 3 50 3 Z",
+   "box": [
+    19,
+    19,
+    81,
+    81
+   ]
+  },
+  "heart": {
+   "label": "Cœur",
+   "path": "M50 97 C40 86 3 64 3 33 C3 15 15 4 29 4 C39 4 46 10 50 18 C54 10 61 4 71 4 C85 4 97 15 97 33 C97 64 60 86 50 97 Z",
+   "box": [
+    17,
+    22,
+    83,
+    66
+   ]
+  },
+  "star": {
+   "label": "Étoile",
+   "path": "M45.94 8.20 C48.65 4.40 51.35 4.40 54.06 8.20 L63.98 22.10 C66.68 25.90 70.22 28.63 74.58 30.29 L89.45 35.94 C93.81 37.60 94.74 40.40 92.22 44.33 L82.96 58.80 C80.45 62.73 79.13 67.03 79.02 71.70 L78.59 89.57 C78.48 94.24 76.20 95.86 71.76 94.44 L56.67 89.63 C52.22 88.21 47.78 88.21 43.33 89.63 L28.24 94.44 C23.80 95.86 21.52 94.24 21.41 89.57 L20.98 71.70 C20.87 67.03 19.55 62.73 17.04 58.80 L7.78 44.33 C5.26 40.40 6.19 37.60 10.55 35.94 L25.42 30.29 C29.78 28.63 33.32 25.90 36.02 22.10 Z",
+   "box": [
+    26,
+    33,
+    74,
+    77
+   ]
+  },
+  "bubble": {
+   "label": "Bulle",
+   "path": "M17 3 L83 3 C91 3 97 9 97 17 L97 67 C97 75 91 81 83 81 L42 81 L20 97 L24 81 L17 81 C9 81 3 75 3 67 L3 17 C3 9 9 3 17 3 Z",
+   "box": [
+    11,
+    10,
+    89,
+    75
+   ]
+  }
+ },
+ "fonts": [
+  {
+   "id": "patrick",
+   "label": "Patrick Hand",
+   "file": "patrick.ttf"
+  },
+  {
+   "id": "caveat",
+   "label": "Caveat",
+   "file": "caveat.ttf"
+  },
+  {
+   "id": "kalam",
+   "label": "Kalam",
+   "file": "kalam.ttf"
+  },
+  {
+   "id": "indie",
+   "label": "Indie Flower",
+   "file": "indie.ttf"
+  },
+  {
+   "id": "gloria",
+   "label": "Gloria",
+   "file": "gloria.ttf"
+  },
+  {
+   "id": "marker",
+   "label": "Marqueur",
+   "file": "marker.ttf"
+  },
+  {
+   "id": "pacifico",
+   "label": "Pacifico",
+   "file": "pacifico.ttf"
+  },
+  {
+   "id": "lobster",
+   "label": "Lobster",
+   "file": "lobster.ttf"
+  },
+  {
+   "id": "poppins",
+   "label": "Poppins",
+   "file": "poppins.ttf"
+  },
+  {
+   "id": "lora",
+   "label": "Lora",
+   "file": "lora.ttf"
+  },
+  {
+   "id": "oswald",
+   "label": "Oswald",
+   "file": "oswald.ttf"
+  },
+  {
+   "id": "elite",
+   "label": "Machine à écrire",
+   "file": "elite.ttf"
+  }
+ ],
+ "papers": [
+  "#FFE66D",
+  "#FFB347",
+  "#FF8A80",
+  "#F8A5C2",
+  "#CDB4F6",
+  "#9AD0F5",
+  "#8EE3C8",
+  "#C5E478",
+  "#FFFFFF",
+  "#3A3F4B"
+ ],
+ "inks": [
+  "#22252B",
+  "#5B6170",
+  "#1D4ED8",
+  "#0F766E",
+  "#3F7D20",
+  "#B45309",
+  "#C81E3A",
+  "#A21CAF",
+  "#6D28D9",
+  "#FFFFFF"
+ ],
+ "sizes": {
+  "min": 10,
+  "max": 60
+ },
+ "defaults": {
+  "text": "",
+  "paper": "#FFE66D",
+  "shape": "square",
+  "font": "patrick",
+  "size": 22,
+  "ink": "#22252B"
+ }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "post-it",
+  "productName": "Post-it",
+  "version": "1.0.0",
+  "description": "Des post-it sur le bureau, reliés au téléphone par le Wi-Fi",
+  "author": "Atelier",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "fr.atelier.postit",
+    "files": [
+      "src/**",
+      "icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "../partage",
+        "to": "partage",
+        "filter": [
+          "!vecteurs.json"
+        ]
+      }
+    ],
+    "electronLanguages": [
+      "fr"
+    ],
+    "win": {
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Post-it-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}
