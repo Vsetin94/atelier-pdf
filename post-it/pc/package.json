@@ -13,6 +13,7 @@
   },
   "build": {
     "appId": "fr.atelier.postit",
+    "publish": [],
     "files": [
       "src/**",
       "icon.png"
@@ -34,7 +35,7 @@
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false,
+      "perMachine": false, "differentialPackage": false,
       "artifactName": "Post-it-Setup-${version}.exe"
     }
   },

@@ -13,6 +13,12 @@ const MIN = 130;
 const AT_LOGIN = '--demarrage';
 const ICON = path.join(__dirname, '../icon.png');
 
+// Rien ne sort du réseau local : le navigateur intégré (dictionnaires, composants…) n'a aucun accès au réseau.
+// La liaison avec le téléphone passe par Node et n'est pas concernée.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+app.commandLine.appendSwitch('no-proxy-server');
+app.commandLine.appendSwitch('disable-component-update');
+
 if (process.env.POSTIT_DATA) app.setPath('userData', process.env.POSTIT_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(start).catch(e => { dialog.showErrorBox('Post-it', String(e.stack || e)); app.exit(1); });
@@ -109,10 +115,13 @@ function openNote(id, focus = false) {
   w.once('ready-to-show', () => (focus ? w.show() : w.showInactive()));
   w.on('moved', () => remember(id));
   w.on('move', () => remember(id));
+  // Un post-it reste affiché jusqu'à ce qu'on le retire ou le supprime dans l'appli : Alt+F4 n'y fait rien,
+  // et la fermeture de Windows n'est pas un retrait.
+  w.on('close', e => { if (!quitting) e.preventDefault(); });
+  w.webContents.on('render-process-gone', () => { if (!quitting && !w.isDestroyed()) w.reload(); });
   w.on('closed', () => {
     noteWins.delete(id);
     if (styleId === id) styleWin?.close();
-    if (!quitting && store.data.windows[id]?.pinned) { store.data.windows[id].pinned = false; saveSoon(); broadcast(); }
   });
   saveSoon();
 }
@@ -131,7 +140,7 @@ function reclamp() {
 }
 function unpin(id) {
   winState(id).pinned = false;
-  noteWins.get(id)?.close();
+  noteWins.get(id)?.destroy();
   saveSoon(); broadcast();
 }
 
@@ -139,7 +148,7 @@ function openStyle(id) {
   if (!find(id)) return;
   if (styleWin) styleWin.close();
   const from = (noteWins.get(id) || listWin)?.getBounds() || firstPlace();
-  const width = 330, height = 640;
+  const width = 340, height = 715;
   const area = screen.getDisplayMatching(from).workArea;
   const left = from.x - width - 8;
   const x = left >= area.x ? left : Math.min(from.x + from.width + 8, area.x + area.width - width);
@@ -193,7 +202,7 @@ function onSync(incoming) {
 function forgetWindow(id) {
   const w = noteWins.get(id);
   delete store.data.windows[id];
-  w?.close();
+  w?.destroy();
   if (styleId === id) styleWin?.close();
 }
 

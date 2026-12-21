@@ -1,0 +1,37 @@
+# Post-it
+
+Des post-it sur l'écran d'accueil du téléphone (Android 12 et plus) et sur le bureau Windows, reliés par le Wi-Fi de la maison. Ni compte, ni Internet.
+
+Un post-it reste affiché jusqu'à ce que tu le supprimes.
+
+## Installer
+
+**Sur le PC** : lance `Post-it-Setup-1.0.0.exe`. Windows peut afficher « Windows a protégé votre ordinateur » (programme non signé) : « Informations complémentaires », puis « Exécuter quand même ». Post-it vit ensuite dans la zone de notification, près de l'horloge.
+
+**Sur le téléphone** : ouvre `Post-it-1.0.0.apk` et accepte l'installation depuis cette source. Sur un Samsung, si l'installation est bloquée : Paramètres, Sécurité et confidentialité, Blocage automatique.
+
+**Relier les deux** : sur le PC, « Relier le téléphone » ; sur le téléphone, « Relier au PC », puis scanne le code. Si Windows demande d'autoriser Post-it sur le réseau, accepte.
+
+## Utiliser
+
+- **Téléphone** : crée un post-it, puis « Épingler ». Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
+- **PC** : écris directement sur le post-it. La barre du dessous sert à le déplacer (⠿), en créer un autre (+), changer son style (Aa), le garder au premier plan (⇧), le supprimer (✕) et l'agrandir (◢).
+- La position, la taille du post-it et l'épinglage sont propres à chaque appareil. Le texte et le style sont partagés.
+
+## Mise à jour entre les appareils
+
+Le PC doit être allumé avec Post-it lancé, et le téléphone sur le même Wi-Fi.
+
+- Appli ouverte sur le téléphone : quelques secondes.
+- Appli fermée : environ toutes les 15 minutes, parfois plus si Android économise la batterie.
+- Même post-it modifié des deux côtés : la version la plus récente est gardée.
+
+« PC introuvable » : vérifie que Post-it est autorisé dans le pare-feu Windows (« Autoriser une application via le pare-feu », cases Privé et Public) et que le téléphone n'est pas sur un Wi-Fi invité.
+
+## Développer
+
+- `partage/` : formes, couleurs, polices et vecteurs de test communs. `pc/` : Electron. `android/` : Kotlin et Compose.
+- PC : `npm install`, `npm test`, `npm start`, `npm run dist` (sous Windows).
+- Android : `./gradlew testDebugUnitTest` (demande Node et `npm install` dans `pc/`), `./gradlew connectedDebugAndroidTest`, `./gradlew assembleRelease`.
+- Signature : `android/keystore.properties` (hors dépôt) contient `storeFile`, `storePassword` et `keyAlias`. Il faut toujours la même clé pour que les mises à jour s'installent.
+- Les polices sont libres ; licences dans `partage/polices/licences`.

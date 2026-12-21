@@ -27,7 +27,7 @@ text.addEventListener('input', () => postit.edit(id, { text: text.value }));
 $('#new').onclick = () => postit.create(id);
 $('#style').onclick = () => postit.style(id);
 $('#top').onclick = () => postit.onTop(id);
-$('#close').onclick = () => postit.unpin(id);
+$('#delete').onclick = () => postit.remove(id);
 const grip = $('#grip');
 grip.onpointerdown = e => { grip.setPointerCapture(e.pointerId); postit.gripStart(id); };
 grip.onpointermove = e => { if (grip.hasPointerCapture(e.pointerId)) postit.gripMove(); };

@@ -4,7 +4,7 @@ function card(n) {
   drawShape(svg, n);
   const text = el('span', { textContent: n.text });
   placeText(text, n, 0.72);
-  const pinLabel = n.pinned ? 'Retirer du bureau' : 'Épingler';
+  const pinLabel = n.pinned ? 'Retirer' : 'Épingler';
   const mini = el('button', { className: 'mini', label: 'Ouvrir le post-it', onclick: () => postit.pin(n.id) }, svg, text);
   return el('article', {}, mini, el('div', { className: 'acts' },
     el('button', { textContent: pinLabel, onclick: () => (n.pinned ? postit.unpin(n.id) : postit.pin(n.id)) }),

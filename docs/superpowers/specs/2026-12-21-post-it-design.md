@@ -17,6 +17,9 @@ Avoir ses pense-bêtes toujours sous les yeux, sur le téléphone et sur le PC, 
   et épinglage propres à chaque appareil. En cas de conflit, la version la plus récente l'emporte.
 - Livraison : APK et installateur Windows, hors Play Store.
 
+- Un post-it reste affiché jusqu'à ce que l'utilisateur le supprime lui-même (demandé le 21/12) :
+  pas d'expiration, retour après redémarrage, Alt+F4 sans effet, suppression confirmée.
+
 ## Non-objectifs
 Compte, service en ligne, synchronisation hors du réseau local, rappels, images, écran de verrouillage.
 
