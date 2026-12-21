@@ -8,7 +8,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.*
@@ -27,7 +29,21 @@ class UiTest {
     private fun file(name: String) = File(app.getExternalFilesDir("captures"), "$name.png")
     private fun shot(name: String) { rule.waitForIdle(); device.takeScreenshot(file(name)) }
 
-    @After fun clean() = store.notes.value.forEach { store.remove(it.id) }
+    /** Avec « -e garder oui », le widget reste en place pour vérifier qu'il survit à un redémarrage. */
+    private val keep get() = InstrumentationRegistry.getArguments().getString("garder") == "oui"
+
+    /** Attend un élément, en écartant les alertes de lenteur d'un émulateur sans accélération. */
+    private fun waitFor(what: String, by: BySelector): UiObject2 {
+        val end = System.currentTimeMillis() + 120_000
+        while (System.currentTimeMillis() < end) {
+            device.findObject(By.text("Wait"))?.click()
+            device.wait(Until.findObject(by), 3_000)?.let { return it }
+        }
+        device.takeScreenshot(file("echec"))
+        throw AssertionError("introuvable : $what")
+    }
+
+    @After fun clean() = if (keep) Unit else store.notes.value.forEach { store.remove(it.id) }
 
     @Test fun creerEcrireStylerSupprimer() {
         shot("vide")
@@ -77,20 +93,21 @@ class UiTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Dentiste 14 h").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Dentiste 14 h").performClick()
         rule.onNodeWithText("Épingler").performClick()
-        val add = device.wait(Until.findObject(By.clickable(true).text(Pattern.compile("(?i)(add to home screen|add automatically|ajouter.*)"))), 60_000)
+        val add = waitFor("bouton Ajouter", By.clickable(true).text(Pattern.compile("(?i)(add to home screen|add automatically|ajouter.*)")))
         device.takeScreenshot(file("epingler"))
         add.click()
         val manager = AppWidgetManager.getInstance(app)
         val me = ComponentName(app, NoteWidget::class.java)
         rule.waitUntil(60_000) { manager.getAppWidgetIds(me).isNotEmpty() }
         device.pressHome()
-        assertNotNull("widget dessiné", device.wait(Until.findObject(By.desc("Dentiste 14 h")), 60_000))
+        waitFor("widget dessiné", By.desc("Dentiste 14 h"))
         device.takeScreenshot(file("accueil"))
+        if (keep) return
         store.edit(n.id) { it.copy(text = "Dentiste 15 h") }
         NoteWidget.updateAll(app)
-        assertNotNull("widget mis à jour", device.wait(Until.findObject(By.desc("Dentiste 15 h")), 60_000))
+        waitFor("widget mis à jour", By.desc("Dentiste 15 h"))
         store.remove(n.id)
         NoteWidget.updateAll(app)
-        assertNotNull("widget d'une note supprimée", device.wait(Until.findObject(By.textStartsWith("Post-it supprimé")), 60_000))
+        waitFor("widget d'une note supprimée", By.textStartsWith("Post-it supprimé"))
     }
 }
