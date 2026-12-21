@@ -20,6 +20,8 @@
         <activity android:name=".PickNoteActivity" android:exported="true" android:label="Choisir un post-it">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
+        <!-- Le lecteur de QR code s'ouvre à l'horizontale par défaut. -->
+        <activity android:name="com.journeyapps.barcodescanner.CaptureActivity" android:screenOrientation="portrait" tools:replace="screenOrientation" />
         <receiver android:name=".NoteWidget" android:exported="true" android:label="Post-it">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/note_widget" />
