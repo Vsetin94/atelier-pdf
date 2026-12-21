@@ -95,10 +95,11 @@ class UiTest {
         rule.onNodeWithText("Épingler").performClick()
         val add = waitFor("bouton Ajouter", By.clickable(true).text(Pattern.compile("(?i)(add to home screen|add automatically|ajouter.*)")))
         device.takeScreenshot(file("epingler"))
-        add.click()
         val manager = AppWidgetManager.getInstance(app)
         val me = ComponentName(app, NoteWidget::class.java)
-        rule.waitUntil(60_000) { manager.getAppWidgetIds(me).isNotEmpty() }
+        val before = manager.getAppWidgetIds(me).size
+        add.click()
+        rule.waitUntil(60_000) { manager.getAppWidgetIds(me).size > before }
         device.pressHome()
         waitFor("widget dessiné", By.desc("Dentiste 14 h"))
         device.takeScreenshot(file("accueil"))
