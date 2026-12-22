@@ -1,7 +1,7 @@
 {
   "name": "post-it",
   "productName": "Post-it",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Des post-it sur le bureau, reliés au téléphone par le Wi-Fi",
   "author": "Atelier",
   "private": true,
@@ -35,7 +35,8 @@
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false, "differentialPackage": false,
+      "perMachine": false,
+      "differentialPackage": false,
       "artifactName": "Post-it-Setup-${version}.exe"
     }
   },

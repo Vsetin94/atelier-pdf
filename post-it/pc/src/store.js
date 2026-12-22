@@ -20,6 +20,7 @@ class Store {
       port: raw.port || 47821,
       lastSync: raw.lastSync || 0,
       autoStartSet: raw.autoStartSet === true,
+      reminded: raw.reminded || {}, // idNote -> dernier rappel signalé
       windows: raw.windows || {}, // idNote -> { pinned, onTop, x, y, width, height }
       notes: (raw.notes || []).map(clean).filter(Boolean),
     };

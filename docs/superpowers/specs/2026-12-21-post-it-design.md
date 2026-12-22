@@ -40,3 +40,17 @@ Compte, service en ligne, synchronisation hors du réseau local, rappels, images
 
 ## Laissé au constructeur
 Langages, bibliothèques, protocole, liste exacte des polices (libres, identiques des deux côtés).
+
+## Version 1.1 (validée le 22/12 : « ok pour toutes les options »)
+- **Cases à cocher** : lignes commençant par « ☐ » ou « ☑ » dans le texte ; Entrée continue la liste, un appui coche.
+- **Rappel** (`remind`, ms, 0 = aucun) : notification sur chaque appareil. Le post-it reste affiché.
+- **Corbeille** (`trashed`) : supprimer y envoie. Jamais vidée automatiquement. Effacer définitivement = `deleted`.
+- **Formes** : nuage, fleur, flèche, étiquette, hexagone. **Texte** : gras, souligné, barré, alignement.
+- **Papier** : motif (lignes, carreaux, dégradé), punaise ou ruban, transparence du papier seul (30 à 100 %).
+- **Photo** (remplit la forme) et **dessin** (par-dessus) : fichiers nommés par leur SHA-256, échangés à part des notes,
+  réduits à 1000 px et sans données EXIF.
+- **Dictée** : bouton sur le S24, hors ligne de préférence ; Windows + H sur le PC.
+- **Catégorie** libre et **recherche** dans les deux listes.
+- **Verrou** : ni modification ni suppression tant qu'il est actif.
+- Bouton « 🎨 » à la place de « Aa ».
+- Échange : la requête ajoute `have` (images possédées) et `blobs` ; la réponse ajoute `need` et `blobs`. Champs absents = version 1.0.

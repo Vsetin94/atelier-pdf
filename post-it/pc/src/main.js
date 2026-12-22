@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, dialog, Notification } = require('electron');
 const os = require('node:os'), path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const QRCode = require('qrcode');
@@ -6,10 +6,12 @@ const style = require('./style');
 const { Store } = require('./store');
 const { startServer } = require('./server');
 const { clampToDisplays } = require('./layout');
+const { Images } = require('./images');
+const { due } = require('./reminders');
 const notes = require('./notes');
 
 const BAR = 38; // hauteur de la barre d'outils, sous la forme
-const MIN = 130;
+const MIN = 150;
 const AT_LOGIN = '--demarrage';
 const ICON = path.join(__dirname, '../icon.png');
 
@@ -18,16 +20,19 @@ const ICON = path.join(__dirname, '../icon.png');
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 app.commandLine.appendSwitch('no-proxy-server');
 app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('lang', 'fr');
 
 if (process.env.POSTIT_DATA) app.setPath('userData', process.env.POSTIT_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(start).catch(e => { dialog.showErrorBox('Post-it', String(e.stack || e)); app.exit(1); });
 
-let store, server, tray, listWin, styleWin, styleId, saveTimer, quitting = false;
+let store, images, server, tray, listWin, styleWin, styleId, drawWin, saveTimer, quitting = false;
 const noteWins = new Map();
 
-const active = () => store.data.notes.filter(n => !n.deleted);
-const find = id => store.data.notes.find(n => n.id === id && !n.deleted);
+const active = () => store.data.notes.filter(n => !n.deleted && !n.trashed);
+const trashed = () => store.data.notes.filter(n => !n.deleted && n.trashed);
+const find = id => active().find(n => n.id === id);
+const findTrashed = id => trashed().find(n => n.id === id);
 const winState = id => (store.data.windows[id] ||= { pinned: false });
 
 function saveNow() {
@@ -38,8 +43,11 @@ const saveSoon = () => { saveTimer ||= setTimeout(saveNow, 300); };
 
 async function start() {
   Menu.setApplicationMenu(null);
+  app.setAppUserModelId('fr.atelier.postit'); // nécessaire aux notifications Windows
   store = new Store(app.getPath('userData'));
   store.load();
+  images = new Images(path.join(app.getPath('userData'), 'images'));
+  images.gc(store.data.notes);
   for (let i = 0; i <= 10 && !server; i++) {
     try {
       server = await startServer({ port: store.data.port + i, getId: () => store.data.id, getKey: () => store.data.key, onSync });
@@ -59,6 +67,8 @@ async function start() {
 
   for (const n of active()) if (winState(n.id).pinned) openNote(n.id);
   if (!process.argv.includes(AT_LOGIN)) showList();
+  remind();
+  setInterval(remind, 10000);
   screen.on('display-removed', reclamp);
   screen.on('display-metrics-changed', reclamp);
 }
@@ -148,7 +158,7 @@ function openStyle(id) {
   if (!find(id)) return;
   if (styleWin) styleWin.close();
   const from = (noteWins.get(id) || listWin)?.getBounds() || firstPlace();
-  const width = 340, height = 715;
+  const width = 340, height = 600;
   const area = screen.getDisplayMatching(from).workArea;
   const left = from.x - width - 8;
   const x = left >= area.x ? left : Math.min(from.x + from.width + 8, area.x + area.width - width);
@@ -166,6 +176,7 @@ function state() {
   return {
     notes: active().sort((a, b) => b.updatedAt - a.updatedAt)
       .map(n => ({ ...n, pinned: noteWins.has(n.id), onTop: !!store.data.windows[n.id]?.onTop })),
+    trash: trashed().sort((a, b) => b.updatedAt - a.updatedAt),
     lastSync: store.data.lastSync, serverOk: !!server,
   };
 }
@@ -180,24 +191,45 @@ function put(note) {
   if (i < 0) store.data.notes.push(note); else store.data.notes[i] = note;
   saveSoon();
 }
+const LOOK = ['paper', 'shape', 'font', 'size', 'ink', 'bold', 'underline', 'strike', 'align', 'pattern', 'pin', 'alpha', 'category'];
 function newNote(from) {
   const like = from && find(from);
-  const n = notes.create(like ? { paper: like.paper, shape: like.shape, font: like.font, size: like.size, ink: like.ink } : {});
+  const n = notes.create(like ? Object.fromEntries(LOOK.map(k => [k, like[k]])) : {});
   put(n);
   openNote(n.id, true);
   broadcast();
 }
-function onSync(incoming) {
-  const known = new Set(store.data.notes.map(n => n.id));
+function onSync({ notes: incoming, have, blobs }) {
+  const before = new Set(active().map(n => n.id));
+  images.receive(blobs);
   store.data.notes = notes.mergeAll(store.data.notes, incoming);
   store.data.lastSync = Date.now();
   for (const n of store.data.notes) {
-    if (n.deleted) forgetWindow(n.id);
-    else if (!known.has(n.id)) openNote(n.id); // un nouveau post-it du téléphone s'affiche sur le bureau
+    if (n.deleted || n.trashed) forgetWindow(n.id);
+    else if (!before.has(n.id)) openNote(n.id); // nouveau, ou sorti de la corbeille sur le téléphone
   }
   saveSoon();
   setImmediate(broadcast);
-  return store.data.notes;
+  return { notes: store.data.notes, ...images.reply(store.data.notes, have) };
+}
+
+// ---------- Rappels ----------
+function remind() {
+  const list = due(active(), store.data.reminded, Date.now());
+  for (const n of list) {
+    openNote(n.id);
+    const w = noteWins.get(n.id);
+    // Au premier plan jusqu'au clic : visible même si Windows masque les notifications.
+    w.setAlwaysOnTop(true);
+    const ring = () => { if (!w.isDestroyed()) w.webContents.send('ring'); };
+    if (w.webContents.isLoading()) w.webContents.once('did-finish-load', () => setTimeout(ring, 500)); else ring();
+    if (Notification.isSupported()) {
+      const t = new Notification({ title: 'Rappel', body: n.text.slice(0, 200) || 'Post-it', icon: ICON });
+      t.on('click', () => noteWins.get(n.id)?.focus());
+      t.show();
+    }
+  }
+  if (list.length) { saveSoon(); broadcast(); }
 }
 function forgetWindow(id) {
   const w = noteWins.get(id);
@@ -210,7 +242,7 @@ function forgetWindow(id) {
 ipcMain.handle('init', () => ({ style: { ...style, dir: undefined }, fontsUrl: pathToFileURL(path.join(style.dir, 'polices')).href + '/', state: state() }));
 ipcMain.on('edit', (e, id, patch) => {
   const n = find(id);
-  if (!n) return;
+  if (!n || !patch || 'trashed' in patch || (n.locked && patch.locked !== false)) return;
   const next = notes.clean({ ...notes.edit(n, patch), deleted: false });
   if (next) { put(next); broadcast(e.sender.id); }
 });
@@ -224,20 +256,61 @@ ipcMain.on('onTop', (_e, id) => {
   noteWins.get(id)?.setAlwaysOnTop(s.onTop);
   saveSoon(); broadcast();
 });
+const ask = async (e, title, message, detail, yes) => (await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender), {
+  type: 'question', buttons: [yes, 'Annuler'], defaultId: 1, cancelId: 1, title, message, detail })).response === 0;
 ipcMain.handle('delete', async (e, id) => {
   const n = find(id);
   if (!n) return;
-  if (n.text.trim()) {
-    const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender), {
-      type: 'question', buttons: ['Supprimer', 'Annuler'], defaultId: 1, cancelId: 1, title: 'Supprimer le post-it',
-      message: 'Supprimer ce post-it ?', detail: 'Il disparaîtra aussi du téléphone.' });
-    if (response !== 0) return;
+  if (n.locked) {
+    await dialog.showMessageBox(BrowserWindow.fromWebContents(e.sender), { type: 'info', title: 'Post-it verrouillé',
+      message: 'Ce post-it est verrouillé.', detail: 'Déverrouille-le dans 🎨 Style, onglet Options, pour pouvoir le supprimer.' });
+    return;
   }
+  const empty = !n.text.trim() && !n.photo && !n.drawing;
+  if (!empty && !await ask(e, 'Supprimer le post-it', 'Supprimer ce post-it ?', 'Il ira dans la corbeille, sur le PC et sur le téléphone.', 'Supprimer')) return;
   const current = find(id);
-  if (!current) return;
-  put(notes.remove(current));
+  if (!current || current.locked) return;
+  put(notes.trash(current));
   forgetWindow(id);
   broadcast();
+});
+ipcMain.on('restore', (_e, id) => {
+  const n = findTrashed(id);
+  if (n) { put(notes.edit(n, { trashed: false })); openNote(id); broadcast(); }
+});
+ipcMain.handle('purge', async (e, id) => {
+  const ids = id ? [id] : trashed().map(n => n.id);
+  if (!ids.length || !await ask(e, 'Effacer définitivement', id ? 'Effacer ce post-it définitivement ?' : 'Vider la corbeille ?',
+    'Cette action est définitive, sur le PC et sur le téléphone.', 'Effacer')) return;
+  for (const i of ids) { const n = findTrashed(i); if (n) put(notes.remove(n)); }
+  images.gc(store.data.notes);
+  broadcast();
+});
+ipcMain.on('calm', (_e, id) => noteWins.get(id)?.setAlwaysOnTop(!!store.data.windows[id]?.onTop));
+
+// ---------- Photos et dessins ----------
+ipcMain.handle('image', (_e, h) => {
+  const buf = typeof h === 'string' ? images.get(h) : null;
+  return buf && `data:image/${buf[0] === 0xFF ? 'jpeg' : 'png'};base64,${buf.toString('base64')}`;
+});
+ipcMain.handle('setImage', (_e, id, field, bytes) => {
+  const n = find(id);
+  if (!n || n.locked || !['photo', 'drawing'].includes(field)) return false;
+  const h = bytes ? images.put(Buffer.from(bytes)) : '';
+  if (h === null) return false;
+  put(notes.edit(n, { [field]: h }));
+  broadcast();
+  return true;
+});
+ipcMain.on('draw', (_e, id) => {
+  const n = find(id);
+  if (!n || n.locked) return;
+  drawWin?.close();
+  const w = new BrowserWindow({ width: 560, height: 680, resizable: false, maximizable: false, title: 'Dessin', icon: ICON, alwaysOnTop: true, backgroundColor: '#ECEEF2', webPreferences: web() });
+  drawWin = w;
+  lock(w);
+  w.loadFile(path.join(__dirname, 'ui/dessin.html'), { query: { id } });
+  w.on('closed', () => { if (drawWin === w) drawWin = null; });
 });
 // Redimensionnement maison : les fenêtres transparentes ne se redimensionnent pas de façon fiable sous Windows.
 let grip = null;

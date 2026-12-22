@@ -9,3 +9,7 @@ header div { flex: 1; } header p { margin: 2px 0 0; } #status, .soft { color: va
 dialog { border: 0; border-radius: 18px; padding: 24px; width: 400px; max-height: 96vh; } dialog::backdrop { background: rgba(34,37,43,.55); }
 dialog ol { padding-left: 20px; margin: 10px 0; } #qr { display: block; width: 240px; margin: 0 auto; }
 .end { display: flex; justify-content: space-between; }
+#filters { display: flex; gap: 8px; padding: 0 26px 10px; } #search { flex: 1; min-width: 80px; }
+#search, #cat { font: inherit; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+#bin[aria-pressed=true] { background: var(--ink); color: #fff; }
+.tags { color: var(--soft); font-size: 12px; height: 18px; margin-top: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

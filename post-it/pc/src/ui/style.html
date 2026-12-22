@@ -1,8 +1,20 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src file:; style-src 'self' 'unsafe-inline'"><title>Style du post-it</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="style.css"></head><body>
-<h2>Forme</h2><div id="shapes" class="row" role="group" aria-label="Forme"></div>
+<nav role="tablist"><button role="tab" data-tab="paper">Papier</button><button role="tab" data-tab="text">Texte</button><button role="tab" data-tab="more">Options</button></nav>
+<p id="locked" hidden>🔒 Verrouillé. Déverrouille-le dans Options pour le modifier.</p>
+<section id="tab-paper"><h2>Forme</h2><div id="shapes" role="group" aria-label="Forme"></div>
 <h2>Couleur du papier</h2><div id="papers" class="row" role="group" aria-label="Couleur du papier"></div>
-<h2>Police</h2><div id="fonts" role="group" aria-label="Police"></div>
+<h2>Motif</h2><div id="patterns" class="seg" role="group" aria-label="Motif"></div>
+<h2>Accroche</h2><div id="pins" class="seg" role="group" aria-label="Accroche"></div>
+<h2><label for="alpha">Opacité du papier : <output id="alphaOut"></output> %</label></h2><input id="alpha" type="range">
+<h2>Image</h2><div class="seg"><button id="photo">Ajouter une photo</button><button id="draw">✏️ Dessiner</button></div><input id="file" type="file" accept="image/*" hidden></section>
+<section id="tab-text"><h2>Police</h2><div id="fonts" role="group" aria-label="Police"></div>
+<h2>Mise en forme</h2><div id="marks" class="seg" role="group" aria-label="Mise en forme"><button data-k="bold"><b>Gras</b></button><button data-k="underline"><u>Souligné</u></button><button data-k="strike"><s>Barré</s></button></div>
+<h2>Alignement</h2><div id="aligns" class="seg" role="group" aria-label="Alignement"></div>
 <h2><label for="size">Taille du texte : <output id="sizeOut"></output></label></h2><input id="size" type="range">
 <h2>Couleur du texte</h2><div id="inks" class="row" role="group" aria-label="Couleur du texte"></div>
-<button id="delete" class="danger">Supprimer ce post-it</button>
+<p class="soft">Pour dicter : clique dans le post-it, puis appuie sur Windows + H.</p></section>
+<section id="tab-more"><h2><label for="remind">Rappel</label></h2><input id="remind" type="datetime-local"><p class="soft" id="remindInfo"></p><button id="noRemind">Enlever le rappel</button>
+<h2><label for="category">Catégorie</label></h2><input id="category" list="cats" maxlength="30" placeholder="Maison, Travail, Courses…"><datalist id="cats"></datalist>
+<h2>Protection</h2><button id="lock"></button>
+<button id="delete" class="danger">Supprimer ce post-it</button></section>
 <script src="commun.js"></script><script src="style.js"></script></body></html>

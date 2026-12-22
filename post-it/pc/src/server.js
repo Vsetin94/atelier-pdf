@@ -20,7 +20,7 @@ async function startServer({ port, getId, getKey, onSync }) {
       let msg;
       try { msg = open(getKey(), Buffer.concat(chunks).toString('latin1'), 'postit-req'); } catch { return end(403); }
       if (!msg || !Array.isArray(msg.notes)) return end(400);
-      try { end(200, seal(getKey(), { notes: onSync(msg.notes.map(clean).filter(Boolean)) }, 'postit-res')); }
+      try { end(200, seal(getKey(), onSync({ ...msg, notes: msg.notes.map(clean).filter(Boolean) }), 'postit-res')); }
       catch (e) { console.error(e); end(500); }
     });
   });

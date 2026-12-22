@@ -1,6 +1,10 @@
 body { padding: 0 16px 16px; }
+nav { position: sticky; top: 0; z-index: 1; display: flex; gap: 4px; padding: 12px 0 4px; background: var(--bg); }
+nav button { flex: 1; padding: 6px; } nav [aria-selected=true] { background: var(--ink); color: #fff; }
 .row { display: flex; gap: 6px; justify-content: space-between; }
-#shapes button { flex: 1; padding: 5px; aspect-ratio: 1; }
+.seg { display: flex; gap: 6px; } .seg button { flex: 1; padding: 6px 4px; font-size: 13px; }
+#shapes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#shapes button { padding: 5px; aspect-ratio: 1; }
 #shapes svg { width: 100%; height: 100%; display: block; }
 .dot { width: 21px; height: 21px; padding: 0; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex: none; }
 input[type=color].dot { overflow: hidden; cursor: pointer; border: 0; background: conic-gradient(#f55,#fd5,#5d5,#5dd,#55f,#d5d,#f55); }
@@ -9,6 +13,10 @@ input[type=color].dot::-webkit-color-swatch { border: 0; opacity: 0; }
 [aria-pressed=true] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
 #fonts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #fonts button { padding: 3px 8px; font-size: 16px; height: 34px; line-height: 1; white-space: nowrap; overflow: hidden; }
-#fonts [aria-pressed=true] { background: var(--ink); color: #fff; box-shadow: none; }
-#size { width: 100%; accent-color: var(--ink); }
-#delete { margin-top: 18px; width: 100%; }
+#fonts [aria-pressed=true], .seg [aria-pressed=true] { background: var(--ink); color: #fff; box-shadow: none; }
+input[type=range] { width: 100%; accent-color: var(--ink); }
+#remind, #category { width: 100%; font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.soft { color: var(--soft); font-size: 13px; margin: 8px 0; }
+#lock, #delete, #noRemind { width: 100%; } #delete { margin-top: 18px; }
+#locked { background: #FFE66D; border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; }
+body.locked section > :not(#lock) { opacity: .45; pointer-events: none; }

@@ -15,3 +15,8 @@ body.active #bar { opacity: 1; }
 #move { -webkit-app-region: drag; }
 #grip { cursor: nwse-resize; touch-action: none; }
 @media (prefers-reduced-motion: reduce) { #bar { transition: none; } }
+#info { position: absolute; top: 2px; right: 6px; font: 11px "Segoe UI Emoji", "Segoe UI", sans-serif; pointer-events: none; }
+body.ring #paper { animation: ring .9s ease-in-out infinite; }
+body.ring #info::before { content: "⏰ "; font-size: 18px; }
+@keyframes ring { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg) scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { body.ring #paper { animation: none; outline: 3px solid #D7263D; } }

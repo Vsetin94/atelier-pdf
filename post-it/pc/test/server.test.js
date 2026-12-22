@@ -15,7 +15,7 @@ test('déchiffre le message de référence', () => {
 });
 async function withServer(fn) {
   let notes = [create({ text: 'du pc' }, 1)];
-  const s = await startServer({ port: 0, getId: () => 'pc1', getKey: () => KEY, onSync: n => (notes = mergeAll(notes, n)) });
+  const s = await startServer({ port: 0, getId: () => 'pc1', getKey: () => KEY, onSync: m => ({ notes: (notes = mergeAll(notes, m.notes)) }) });
   try { await fn(s, () => notes); } finally { await s.close(); }
 }
 const post = (s, body, p = '/sync') => fetch(`http://127.0.0.1:${s.port}${p}`, { method: 'POST', body });
