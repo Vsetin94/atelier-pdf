@@ -206,6 +206,8 @@ fun TrashScreen(notes: List<Note>, onBack: () -> Unit, onRestore: (Note) -> Unit
 class EditorActions(
     val back: () -> Unit, val pin: () -> Unit, val delete: () -> Unit,
     val photo: () -> Unit, val draw: () -> Unit, val dictate: () -> Unit, val remind: () -> Unit,
+    /** La note telle qu'enregistrée à l'instant : celle de l'écran peut avoir une image de retard sur la frappe. */
+    val latest: () -> Note,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -219,7 +221,8 @@ fun EditorScreen(note: Note, categories: List<String>, onChange: ((Note) -> Note
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var field by remember(note.id) { mutableStateOf(TextFieldValue(note.text, TextRange(note.text.length))) }
     // Texte changé ailleurs (PC, dictée) : on le reprend en gardant le curseur.
-    if (field.text != note.text) field = TextFieldValue(note.text, TextRange(field.selection.end.coerceAtMost(note.text.length)))
+    val saved = act.latest().text
+    if (field.text != saved) field = TextFieldValue(saved, TextRange(field.selection.end.coerceAtMost(saved.length)))
     val write = { v: TextFieldValue -> field = v; onChange { it.copy(text = v.text) } }
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { inner ->
@@ -348,7 +351,7 @@ private fun MoreTab(note: Note, categories: List<String>, onChange: ((Note) -> N
     Text("Le téléphone et le PC te préviendront. Le post-it reste affiché.", Modifier.padding(top = 6.dp), color = Soft, fontSize = 13.sp)
     Title("Catégorie")
     var name by remember(note.id) { mutableStateOf(note.category) }
-    if (Note.category(name) != note.category) name = note.category
+    act.latest().category.let { if (Note.category(name) != it) name = it }
     OutlinedTextField(
         name, { v -> name = v.take(30).replace("\n", ""); onChange { it.copy(category = Note.category(name)) } }, Modifier.fillMaxWidth().semantics { contentDescription = "Catégorie" },
         placeholder = { Text("Maison, Travail, Courses…") }, singleLine = true, shape = RoundedCornerShape(12.dp),

@@ -28,6 +28,8 @@ class UiTest {
     private val store get() = NoteStore.get(app)
 
     private fun file(name: String) = File(app.getExternalFilesDir("captures"), "$name.png")
+    /** Laisse le clavier finir de s'ouvrir : il fait défiler l'écran. */
+    private fun settle() { rule.waitForIdle(); Thread.sleep(4_000); rule.waitForIdle() }
     private fun shot(name: String) { device.findObject(By.text("Wait"))?.click(); rule.waitForIdle(); device.takeScreenshot(file(name)) }
 
     /** Avec « -e garder oui », le widget reste en place pour vérifier qu'il survit à un redémarrage. */
@@ -51,14 +53,19 @@ class UiTest {
         rule.onNodeWithContentDescription("Nouveau post-it").performClick()
         rule.onNodeWithContentDescription("Texte du post-it").performTextInput("Acheter du pain à 18 h")
         rule.onNodeWithContentDescription("Cœur").performScrollTo().performClick()
+        settle()
         rule.onNodeWithContentDescription("#FF8A80").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("#FF8A80", store.notes.value.first { it.visible }.paper)
         shot("papier")
         rule.onNodeWithText("Texte").performScrollTo().performClick()
         rule.onNodeWithText("Pacifico").performScrollTo().performClick()
         rule.onNodeWithText("Gras").performScrollTo().performClick()
         shot("texte")
         rule.onNodeWithText("Options").performScrollTo().performClick()
-        rule.onNodeWithContentDescription("Catégorie").performScrollTo().performTextInput("Maison")
+        rule.onNodeWithContentDescription("Catégorie").performScrollTo().performTextInput("Mais")
+        settle()
+        rule.onNodeWithContentDescription("Catégorie").performTextInput("on") // le curseur doit être resté à la fin
         shot("options")
         rule.waitForIdle()
         val n = store.notes.value.first { it.text.startsWith("Acheter") }

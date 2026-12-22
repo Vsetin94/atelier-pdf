@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
                             delete = { store.trash(open.id); openId = null },
                             photo = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             draw = { drawing = true }, dictate = ::dictate, remind = { chooseReminder(open) },
+                            latest = { store.find(open.id) ?: open },
                         ),
                     )
                 } else if (inTrash) {
