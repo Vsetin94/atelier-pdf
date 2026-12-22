@@ -54,6 +54,8 @@ class UiTest {
         rule.onNodeWithContentDescription("Texte du post-it").performTextInput("Acheter du pain à 18 h")
         rule.onNodeWithContentDescription("Cœur").performScrollTo().performClick()
         settle()
+        rule.onNodeWithText("Motif").performScrollTo() // les couleurs sont dans une rangée qui défile à part
+        settle()
         rule.onNodeWithContentDescription("#FF8A80").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals("#FF8A80", store.notes.value.first { it.visible }.paper)

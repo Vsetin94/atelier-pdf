@@ -242,7 +242,10 @@ fun EditorScreen(note: Note, categories: List<String>, onChange: ((Note) -> Note
                 }
             }
             if (fixed) paper()
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            val scroll = rememberScrollState()
+            // Faire défiler les réglages referme le clavier : il en cachait presque tout.
+            LaunchedEffect(scroll.isScrollInProgress) { if (fixed && writing && scroll.isScrollInProgress) focus.clearFocus() }
+            Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp)) {
                 if (!fixed) paper()
                 if (note.locked) {
                     Text("🔒 Ce post-it est verrouillé : il ne peut être ni modifié ni supprimé.", Modifier.padding(vertical = 16.dp), color = Soft)
