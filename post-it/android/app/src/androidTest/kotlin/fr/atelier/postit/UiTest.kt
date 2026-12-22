@@ -46,6 +46,20 @@ class UiTest {
         throw AssertionError("introuvable : $what")
     }
 
+    /** Le lanceur pose le widget où il a de la place, souvent sur la deuxième page : on regarde les deux. */
+    private fun waitForWidget(what: String, by: BySelector): UiObject2 {
+        val end = System.currentTimeMillis() + 180_000
+        while (System.currentTimeMillis() < end) {
+            device.findObject(By.text("Wait"))?.click()
+            device.pressHome()
+            device.wait(Until.findObject(by), 6_000)?.let { return it }
+            device.swipe(device.displayWidth * 9 / 10, device.displayHeight / 2, device.displayWidth / 10, device.displayHeight / 2, 20)
+            device.wait(Until.findObject(by), 6_000)?.let { return it }
+        }
+        device.takeScreenshot(file("echec"))
+        throw AssertionError("introuvable : $what")
+    }
+
     @After fun clean() = if (keep) Unit else store.notes.value.forEach { n -> store.edit(n.id) { it.copy(locked = false) }; store.trash(n.id); store.purge(n.id) }
 
     @Test fun creerEcrireStylerSupprimer() {
@@ -173,8 +187,7 @@ class UiTest {
         // La fenêtre du système a pu se redessiner : on reprend le bouton juste avant d'appuyer.
         try { add.click() } catch (_: StaleObjectException) { waitFor("bouton Ajouter", addButton).click() }
         rule.waitUntil(60_000) { manager.getAppWidgetIds(me).size > before }
-        device.pressHome()
-        waitFor("widget dessiné", By.desc("Dentiste 14 h"))
+        waitForWidget("widget dessiné", By.desc("Dentiste 14 h"))
         device.takeScreenshot(file("accueil"))
         if (keep) return
         store.edit(n.id) { it.copy(text = "Dentiste 15 h") }
