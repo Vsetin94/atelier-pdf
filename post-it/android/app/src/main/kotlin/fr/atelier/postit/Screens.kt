@@ -17,7 +17,10 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -205,11 +208,14 @@ class EditorActions(
     val photo: () -> Unit, val draw: () -> Unit, val dictate: () -> Unit, val remind: () -> Unit,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditorScreen(note: Note, categories: List<String>, onChange: ((Note) -> Note) -> Unit, act: EditorActions) {
     val context = LocalContext.current
     val style = remember { Style.get(context) }
     var confirm by remember { mutableStateOf(false) }
+    var writing by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var field by remember(note.id) { mutableStateOf(TextFieldValue(note.text, TextRange(note.text.length))) }
     // Texte changé ailleurs (PC, dictée) : on le reprend en gardant le curseur.
@@ -224,8 +230,17 @@ fun EditorScreen(note: Note, categories: List<String>, onChange: ((Note) -> Note
                 if (!note.locked) TextButton({ if (note.text.isBlank() && note.photo.isEmpty() && note.drawing.isEmpty()) act.delete() else confirm = true }) { Text("Supprimer", color = Red) }
                 Button(act.pin) { Text("Épingler") }
             }
+            // Le post-it reste visible pendant qu'on le règle ; il se fait petit si le clavier sert à autre chose que son texte.
+            val fixed = LocalConfiguration.current.screenHeightDp >= 600
+            val side = if (fixed && WindowInsets.isImeVisible && !writing) 130.dp else 250.dp
+            val paper: @Composable () -> Unit = {
+                Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                    PaperEditor(note, style, field, write, Modifier.padding(vertical = 8.dp).size(side).onFocusChanged { writing = it.hasFocus })
+                }
+            }
+            if (fixed) paper()
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                PaperEditor(note, style, field, write, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).size(250.dp))
+                if (!fixed) paper()
                 if (note.locked) {
                     Text("🔒 Ce post-it est verrouillé : il ne peut être ni modifié ni supprimé.", Modifier.padding(vertical = 16.dp), color = Soft)
                     Button({ onChange { it.copy(locked = false) } }, Modifier.fillMaxWidth()) { Text("Déverrouiller") }
@@ -238,7 +253,7 @@ fun EditorScreen(note: Note, categories: List<String>, onChange: ((Note) -> Note
                         Pill("🎤 Dicter", Modifier.weight(1f), onClick = act.dictate)
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
-                        listOf("Papier", "Texte", "Options").forEachIndexed { i, t -> Pill(t, Modifier.weight(1f), tab == i) { tab = i } }
+                        listOf("Papier", "Texte", "Options").forEachIndexed { i, t -> Pill(t, Modifier.weight(1f), tab == i) { tab = i; focus.clearFocus() } } // referme le clavier
                     }
                     when (tab) { 0 -> PaperTab(note, style, onChange, act); 1 -> TextTab(note, style, onChange); else -> MoreTab(note, categories, onChange, act) }
                 }

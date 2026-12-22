@@ -63,7 +63,7 @@ class UiTest {
         rule.waitForIdle()
         val n = store.notes.value.first { it.text.startsWith("Acheter") }
         assertEquals(listOf("heart", "pacifico", "#FF8A80", true, "Maison"), listOf(n.shape, n.font, n.paper, n.bold, n.category))
-        rule.onNodeWithContentDescription("Texte du post-it").performScrollTo()
+        rule.onNodeWithContentDescription("Texte du post-it").assertIsDisplayed()
         shot("editeur")
         // Modification venue du PC pendant que l'éditeur est ouvert.
         store.mergeIn(listOf(n.edited { it.copy(text = "Texte du PC") }))
