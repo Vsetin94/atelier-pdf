@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
@@ -27,7 +28,7 @@ class UiTest {
     private val store get() = NoteStore.get(app)
 
     private fun file(name: String) = File(app.getExternalFilesDir("captures"), "$name.png")
-    private fun shot(name: String) { rule.waitForIdle(); device.takeScreenshot(file(name)) }
+    private fun shot(name: String) { device.findObject(By.text("Wait"))?.click(); rule.waitForIdle(); device.takeScreenshot(file(name)) }
 
     /** Avec « -e garder oui », le widget reste en place pour vérifier qu'il survit à un redémarrage. */
     private val keep get() = InstrumentationRegistry.getArguments().getString("garder") == "oui"
@@ -154,12 +155,14 @@ class UiTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Dentiste 14 h").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Dentiste 14 h").performClick()
         rule.onNodeWithText("Épingler").performClick()
-        val add = waitFor("bouton Ajouter", By.clickable(true).text(Pattern.compile("(?i)(add to home screen|add automatically|ajouter.*)")))
+        val addButton = By.clickable(true).text(Pattern.compile("(?i)(add to home screen|add automatically|ajouter.*)"))
+        val add = waitFor("bouton Ajouter", addButton)
         device.takeScreenshot(file("epingler"))
         val manager = AppWidgetManager.getInstance(app)
         val me = ComponentName(app, NoteWidget::class.java)
         val before = manager.getAppWidgetIds(me).size
-        add.click()
+        // La fenêtre du système a pu se redessiner : on reprend le bouton juste avant d'appuyer.
+        try { add.click() } catch (_: StaleObjectException) { waitFor("bouton Ajouter", addButton).click() }
         rule.waitUntil(60_000) { manager.getAppWidgetIds(me).size > before }
         device.pressHome()
         waitFor("widget dessiné", By.desc("Dentiste 14 h"))

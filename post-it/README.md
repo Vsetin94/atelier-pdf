@@ -6,17 +6,30 @@ Un post-it reste affiché jusqu'à ce que tu le supprimes.
 
 ## Installer
 
-**Sur le PC** : lance `Post-it-Setup-1.0.0.exe`. Windows peut afficher « Windows a protégé votre ordinateur » (programme non signé) : « Informations complémentaires », puis « Exécuter quand même ». Post-it vit ensuite dans la zone de notification, près de l'horloge.
+**Sur le PC** : lance `Post-it-Setup-1.1.0.exe`. Windows peut afficher « Windows a protégé votre ordinateur » (programme non signé) : « Informations complémentaires », puis « Exécuter quand même ». Post-it vit ensuite dans la zone de notification, près de l'horloge. Sans installation : extrais tout le ZIP dans un dossier, puis ouvre `Post-it.exe`.
 
-**Sur le téléphone** : ouvre `Post-it-1.0.0.apk` et accepte l'installation depuis cette source. Sur un Samsung, si l'installation est bloquée : Paramètres, Sécurité et confidentialité, Blocage automatique.
+**Sur le téléphone** : ouvre `Post-it-1.1.0.apk` et accepte l'installation depuis cette source. Sur un Samsung, si l'installation est bloquée : Paramètres, Sécurité et confidentialité, Blocage automatique.
+
+**Mettre à jour** : installe la nouvelle version par-dessus l'ancienne, sans rien désinstaller, et sur les deux appareils. Les post-it sont conservés.
 
 **Relier les deux** : sur le PC, « Relier le téléphone » ; sur le téléphone, « Relier au PC », puis scanne le code. Si Windows demande d'autoriser Post-it sur le réseau, accepte.
 
 ## Utiliser
 
 - **Téléphone** : crée un post-it, puis « Épingler ». Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
-- **PC** : écris directement sur le post-it. La barre du dessous sert à le déplacer (⠿), en créer un autre (+), changer son style (Aa), le garder au premier plan (⇧), le supprimer (✕) et l'agrandir (◢).
+- **PC** : écris directement sur le post-it. La barre du dessous sert à le déplacer (⠿), en créer un autre (+), changer son style (🎨), le garder au premier plan (⇧), le supprimer (✕) et l'agrandir (◢).
 - La position, la taille du post-it et l'épinglage sont propres à chaque appareil. Le texte et le style sont partagés.
+
+## Options
+
+- **Papier** : 11 formes, couleurs, motif (lignes, carreaux, dégradé), punaise ou ruban, opacité, photo, dessin.
+- **Texte** : police, taille, couleur, gras, souligné, barré, alignement.
+- **Cases à cocher** : bouton ☑, puis Entrée pour la ligne suivante. Un appui sur la case la coche.
+- **Rappel** : le PC et le téléphone préviennent chacun de leur côté. Le post-it reste affiché. Le PC doit être allumé avec Post-it lancé ; sinon il prévient au retour, dans la limite de 24 h.
+- **Catégorie et recherche** : dans la liste « Mes post-it ».
+- **Verrou** : empêche de modifier ou de supprimer par erreur.
+- **Corbeille** : un post-it supprimé y reste jusqu'à ce que tu le restaures ou l'effaces. Elle ne se vide jamais seule.
+- **Dictée** : sur le téléphone, le bouton 🎤 utilise le service vocal d'Android, qui peut passer par Internet. Sur le PC, clique dans le post-it puis appuie sur Windows + H.
 
 ## Mise à jour entre les appareils
 
