@@ -43,9 +43,43 @@ class CoreTest {
     @Test fun `une note supprimée ne revient pas`() {
         val s = NoteStore(tmp(), style)
         val n = s.create()
-        s.remove(n.id)
+        s.trash(n.id)
         assertFalse(s.mergeIn(listOf(n)))
         assertNull(s.find(n.id))
+        s.restore(n.id); assertNotNull(s.find(n.id))
+        s.trash(n.id); s.purge(n.id); s.restore(n.id)
+        assertFalse(s.mergeIn(listOf(n)))
+        assertNull(s.find(n.id))
+    }
+
+    @Test fun `verrou, ni modification ni corbeille`() {
+        val s = NoteStore(tmp(), style)
+        val n = s.create()
+        s.edit(n.id) { it.copy(locked = true) }
+        s.edit(n.id) { it.copy(text = "x") }; s.trash(n.id)
+        assertEquals("", s.find(n.id)!!.text)
+        s.edit(n.id) { it.copy(locked = false) }; s.edit(n.id) { it.copy(text = "x") }
+        assertEquals("x", s.find(n.id)!!.text)
+    }
+
+    @Test fun `cases à cocher selon les vecteurs partagés`() {
+        val a = vectors.getJSONArray("cases")
+        for (i in 0 until a.length()) a.getJSONObject(i).run {
+            val t = getString("text"); val p = getInt("start")
+            val r = when (getString("op")) { "list" -> Cases.list(t, p, getInt("end")); "enter" -> Cases.enter(t, p); else -> Cases.tick(t, p) }
+            assertEquals("cas $i", if (isNull("out")) null else Cases.Edit(getString("out"), getInt("outEnd")), r)
+        }
+    }
+
+    @Test fun `rappels, une fois, même en retard`() {
+        val t = 1_000_000_000_000
+        val n = Note.create(style, 1).copy(remind = t)
+        val done = mutableMapOf<String, Long>()
+        assertTrue(Reminders.due(listOf(n), done, t - 1).isEmpty())
+        assertEquals(1, Reminders.due(listOf(n), done, t + 3_600_000).size)
+        assertTrue(Reminders.due(listOf(n), done, t + 3_600_001).isEmpty())
+        assertTrue(Reminders.due(listOf(n.copy(trashed = true)), mutableMapOf(), t).isEmpty())
+        assertTrue(Reminders.due(listOf(n), mutableMapOf(), t + 2 * 86_400_000L).isEmpty())
     }
 
     @Test fun `notes invalides rejetées ou réparées`() {
@@ -76,8 +110,10 @@ class CoreTest {
     /** Le vrai serveur du PC, lancé avec Node. */
     private fun withPc(block: (Pairing) -> Unit) {
         val script = """
-            const {startServer}=require('./src/server');const n=require('./src/notes');let l=[n.create({text:'du pc'})];
-            startServer({port:0,getId:()=>'pc1',getKey:()=>Buffer.alloc(32,7).toString('base64url'),onSync:x=>(l=n.mergeAll(l,x))}).then(s=>console.log(s.port))"""
+            const {startServer}=require('./src/server');const n=require('./src/notes');const {Images}=require('./src/images');
+            const im=new Images(require('fs').mkdtempSync(require('os').tmpdir()+'/im-'));const png=k=>Buffer.concat([Buffer.from('\x89PNG','latin1'),Buffer.alloc(k,1)]);
+            let l=[n.create({text:'du pc',photo:im.put(png(1500000)),drawing:im.put(png(1500001))})];
+            startServer({port:0,getId:()=>'pc1',getKey:()=>Buffer.alloc(32,7).toString('base64url'),onSync:x=>{im.receive(x.blobs);l=n.mergeAll(l,x.notes);return {notes:l,...im.reply(l,x.have)}}}).then(s=>console.log(s.port))"""
         val p = ProcessBuilder("node", "-e", script).directory(File(System.getProperty("pc")!!)).redirectError(ProcessBuilder.Redirect.INHERIT).start()
         try {
             block(Pairing("pc1", ByteArray(32) { 7 }, p.inputStream.bufferedReader().readLine().trim().toInt(), listOf("127.0.0.1"), "PC"))
@@ -94,9 +130,25 @@ class CoreTest {
         assertEquals(setOf("du pc", "du téléphone 🎉"), s.notes.value.map { it.text }.toSet())
         assertFalse(s.mergeIn((client.sync(p, s.notes.value) as SyncResult.Ok).notes))
         // Suppression ici : le PC la garde.
-        s.remove(mine.id)
+        s.trash(mine.id); s.purge(mine.id)
         val after = client.sync(p, s.notes.value) as SyncResult.Ok
         assertTrue(after.notes.first { it.id == mine.id }.deleted)
+    }
+
+    @Test fun `les photos passent dans les deux sens`() = withPc { p ->
+        val s = NoteStore(tmp(), style)
+        val images = ImageStore(tmp())
+        val mine = images.put(byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte()) + ByteArray(1_400_000) { 3 })!!
+        val n = s.create(); s.edit(n.id) { it.copy(photo = mine) }
+        val client = SyncClient(style) { emptyList() }
+        s.mergeIn((client.sync(p, s.notes.value, images) as SyncResult.Ok).notes)
+        assertEquals(3, images.list().size)
+        assertEquals(ImageStore.refs(s.notes.value), images.list().toSet())
+        // Le PC a bien la mienne : un téléphone neuf la reçoit.
+        val other = ImageStore(tmp())
+        client.sync(p, emptyList(), other)
+        assertTrue(other.has(mine))
+        images.gc(emptyList()); assertTrue(images.list().isEmpty())
     }
 
     @Test fun `mauvaise clé, PC absent, adresse changée`() = withPc { p ->

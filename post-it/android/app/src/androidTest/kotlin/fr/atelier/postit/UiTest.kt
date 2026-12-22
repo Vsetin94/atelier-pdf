@@ -43,18 +43,25 @@ class UiTest {
         throw AssertionError("introuvable : $what")
     }
 
-    @After fun clean() = if (keep) Unit else store.notes.value.forEach { store.remove(it.id) }
+    @After fun clean() = if (keep) Unit else store.notes.value.forEach { n -> store.edit(n.id) { it.copy(locked = false) }; store.trash(n.id); store.purge(n.id) }
 
     @Test fun creerEcrireStylerSupprimer() {
         shot("vide")
         rule.onNodeWithContentDescription("Nouveau post-it").performClick()
         rule.onNodeWithContentDescription("Texte du post-it").performTextInput("Acheter du pain à 18 h")
         rule.onNodeWithContentDescription("Cœur").performScrollTo().performClick()
-        rule.onNodeWithText("Pacifico").performScrollTo().performClick()
         rule.onNodeWithContentDescription("#FF8A80").performScrollTo().performClick()
+        shot("papier")
+        rule.onNodeWithText("Texte").performScrollTo().performClick()
+        rule.onNodeWithText("Pacifico").performScrollTo().performClick()
+        rule.onNodeWithText("Gras").performScrollTo().performClick()
+        shot("texte")
+        rule.onNodeWithText("Options").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Catégorie").performScrollTo().performTextInput("Maison")
+        shot("options")
         rule.waitForIdle()
         val n = store.notes.value.first { it.text.startsWith("Acheter") }
-        assertEquals(listOf("heart", "pacifico", "#FF8A80"), listOf(n.shape, n.font, n.paper))
+        assertEquals(listOf("heart", "pacifico", "#FF8A80", true, "Maison"), listOf(n.shape, n.font, n.paper, n.bold, n.category))
         rule.onNodeWithContentDescription("Texte du post-it").performScrollTo()
         shot("editeur")
         // Modification venue du PC pendant que l'éditeur est ouvert.
@@ -65,18 +72,72 @@ class UiTest {
         rule.waitForIdle()
         assertNull(store.find(n.id))
         rule.onNodeWithText("Mes post-it").assertExists()
+        // Rien n'est perdu : la corbeille le rend.
+        rule.onNodeWithText("Corbeille (1)").performClick()
+        shot("corbeille")
+        rule.onNodeWithText("Restaurer").performClick()
+        rule.waitForIdle()
+        assertNotNull(store.find(n.id))
+    }
+
+    @Test fun casesDessinEtVerrou() {
+        rule.onNodeWithContentDescription("Nouveau post-it").performClick()
+        val text = rule.onNodeWithContentDescription("Texte du post-it")
+        text.performTextInput("pain")
+        rule.onNodeWithText("☑ Cases").performClick()
+        text.performTextInput("\n")
+        text.performTextInput("lait")
+        fun note() = store.notes.value.single { it.visible }
+        assertEquals("☐ pain\n☐ lait", note().text)
+        text.performTouchInput { click(androidx.compose.ui.geometry.Offset(12f, 24f)) }
+        rule.waitForIdle()
+        assertEquals("☑ pain\n☐ lait", note().text)
+        rule.onNodeWithText("✏️ Dessiner").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Trait #C81E3A").performClick()
+        rule.onNodeWithContentDescription("Zone de dessin").performTouchInput {
+            down(center); repeat(12) { moveBy(androidx.compose.ui.geometry.Offset(width / 40f, if (it % 2 == 0) 40f else -40f)) }; up()
+        }
+        shot("dessin")
+        rule.onNodeWithText("Enregistrer").performClick()
+        rule.waitForIdle()
+        assertTrue(ImageStore.get(app).has(note().drawing))
+        rule.onNodeWithText("Options").performScrollTo().performClick()
+        rule.onNodeWithText("🔒 Verrouiller").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Supprimer").assertDoesNotExist()
+        shot("verrou")
+        store.trash(note().id)
+        assertEquals(1, store.notes.value.count { it.visible })
+    }
+
+    @Test fun rappelNotifieEtLaisseLePostIt() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        val n = store.create()
+        store.edit(n.id) { it.copy(text = "Appeler Paul", remind = System.currentTimeMillis() + 20_000) }
+        Reminders.refresh(app)
+        device.pressHome()
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        val end = System.currentTimeMillis() + 120_000
+        while (manager.activeNotifications.none { it.tag == n.id } && System.currentTimeMillis() < end) Thread.sleep(500)
+        assertTrue("notification reçue", manager.activeNotifications.any { it.tag == n.id })
+        device.openNotification(); Thread.sleep(3000); device.takeScreenshot(file("rappel")); device.pressHome()
+        assertNotNull(store.find(n.id))
+        manager.cancelAll()
     }
 
     @Test fun listeEtFormes() {
         val style = Style.get(app)
-        val texts = listOf("Acheter\ndu pain\nà 18 h €", "Idées cadeaux", "Dentiste\n14 h", "Je t’aime", "Bravo !", "Rappeler maman 🎉 avant ce soir sans faute, elle attend des nouvelles")
+        val photo = Bitmap.createBitmap(400, 250, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF4AA3DF.toInt()); Canvas(this).drawCircle(200f, 125f, 70f, android.graphics.Paint().apply { color = 0xFFFFE66D.toInt() }) }
+        val hash = Photos.save(app, photo, Bitmap.CompressFormat.JPEG)!!
+        val texts = listOf("Acheter\ndu pain\nà 18 h €", "Idées cadeaux", "Dentiste\n14 h", "Je t’aime", "Bravo !", "Rappeler maman 🎉 avant ce soir sans faute, elle attend des nouvelles", "Nuage", "Bravo Léa", "Par ici", "Soldes -20 %", "☑ pain\n☐ lait")
         val notes = style.shapes.keys.mapIndexed { i, s ->
             val n = store.create()
-            store.edit(n.id) { it.copy(text = texts[i], shape = s, font = style.fonts[i * 2].id, paper = style.papers[(i * 3) % 9]) }
+            store.edit(n.id) { it.copy(text = texts[i], shape = s, font = style.fonts[i * 2 % 12].id, paper = style.papers[(i * 3) % 9],
+                pattern = style.patterns.keys.elementAt(i % 4), pin = style.pins.keys.elementAt(i % 3), alpha = if (i == 6) 50 else 100, photo = if (i == 8) hash else "") }
             store.find(n.id)!!
         }
         shot("liste")
-        val sheet = Bitmap.createBitmap(1500, 520, Bitmap.Config.ARGB_8888)
+        val sheet = Bitmap.createBitmap(2740, 520, Bitmap.Config.ARGB_8888)
         val c = Canvas(sheet).apply { drawColor(0xFF667788.toInt()) }
         notes.forEachIndexed { i, n ->
             c.drawBitmap(NoteRenderer.render(app, n, 240, 240, 1.5f), 5f + i * 248, 5f, null)
@@ -107,7 +168,7 @@ class UiTest {
         store.edit(n.id) { it.copy(text = "Dentiste 15 h") }
         NoteWidget.updateAll(app)
         waitFor("widget mis à jour", By.desc("Dentiste 15 h"))
-        store.remove(n.id)
+        store.trash(n.id)
         NoteWidget.updateAll(app)
         waitFor("widget d'une note supprimée", By.textStartsWith("Post-it supprimé"))
     }

@@ -1,5 +1,6 @@
 package fr.atelier.postit
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -43,9 +44,22 @@ sealed interface SyncResult {
 }
 
 class SyncClient(private val style: Style, private val broadcast: () -> List<InetAddress> = ::localBroadcasts) {
-    fun sync(p: Pairing, notes: List<Note>): SyncResult {
+    /** Échange les notes, puis les images qui manquent d'un côté ou de l'autre. */
+    fun sync(p: Pairing, notes: List<Note>, images: ImageStore? = null): SyncResult {
+        need = null
+        var r = exchange(p, notes, images)
+        var rounds = 0
+        while (images != null && r is SyncResult.Ok && rounds++ < 30 && ((need?.length() ?: 0) > 0 || received > 0)) {
+            r = exchange(p.copy(hosts = listOf(r.host)), r.notes, images).takeIf { it is SyncResult.Ok } ?: return r
+        }
+        return r
+    }
+    private var need: JSONArray? = null
+    private var received = 0
+
+    private fun exchange(p: Pairing, notes: List<Note>, images: ImageStore?): SyncResult {
         var refused = false
-        fun attempt(host: String): SyncResult.Ok? = when (val r = post(p, host, notes)) {
+        fun attempt(host: String): SyncResult.Ok? = when (val r = post(p, host, notes, images)) {
             is SyncResult.Ok -> r
             SyncResult.Refused -> { refused = true; null }
             SyncResult.Unreachable -> null
@@ -55,10 +69,12 @@ class SyncClient(private val style: Style, private val broadcast: () -> List<Ine
         return if (refused) SyncResult.Refused else SyncResult.Unreachable
     }
 
-    private fun post(p: Pairing, host: String, notes: List<Note>): SyncResult {
+    private fun post(p: Pairing, host: String, notes: List<Note>, images: ImageStore?): SyncResult {
         var c: HttpURLConnection? = null
         return try {
-            val body = SyncCrypto.seal(p.key, JSONObject().put("notes", Note.listToJson(notes)), "postit-req").toByteArray()
+            val body = SyncCrypto.seal(p.key, JSONObject().put("notes", Note.listToJson(notes)).apply {
+                if (images != null) put("have", JSONArray(images.list())).put("blobs", images.pack(need))
+            }, "postit-req").toByteArray()
             c = (URL("http://$host:${p.port}/sync").openConnection(java.net.Proxy.NO_PROXY) as HttpURLConnection).apply {
                 requestMethod = "POST"; connectTimeout = 1500; readTimeout = 10000
                 doOutput = true; useCaches = false; setFixedLengthStreamingMode(body.size)
@@ -67,6 +83,8 @@ class SyncClient(private val style: Style, private val broadcast: () -> List<Ine
             when (c.responseCode) {
                 200 -> {
                     val o = SyncCrypto.open(p.key, c.inputStream.bufferedReader().use { it.readText() }, "postit-res")
+                    received = images?.receive(o.optJSONObject("blobs")) ?: 0
+                    need = o.optJSONArray("need")
                     SyncResult.Ok(Note.listFrom(o.optJSONArray("notes"), style), host)
                 }
                 403 -> SyncResult.Refused

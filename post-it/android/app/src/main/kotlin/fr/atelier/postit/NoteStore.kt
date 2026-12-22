@@ -16,21 +16,30 @@ class NoteStore(private val dir: File, private val style: Style, private val dis
     private val state = MutableStateFlow(load())
     val notes: StateFlow<List<Note>> = state
 
-    fun find(id: String) = state.value.firstOrNull { it.id == id && !it.deleted }
+    fun find(id: String) = state.value.firstOrNull { it.id == id && it.visible }
 
     @Synchronized fun create(from: Note? = null, now: Long = System.currentTimeMillis()): Note {
         val base = Note.create(style, now)
-        val n = from?.copy(id = base.id, text = "", updatedAt = now, deleted = false) ?: base
+        val n = from?.sameLook(base.id, now) ?: base
         write(state.value + n)
         return n
     }
 
     @Synchronized fun edit(id: String, change: (Note) -> Note) {
         val old = find(id) ?: return
-        if (change(old) != old) replace(old.edited(change = change))
+        val next = change(old)
+        // Verrouillé : seul le déverrouillage est accepté.
+        if (next != old && !(old.locked && next.locked)) replace(old.edited(change = change))
     }
 
-    @Synchronized fun remove(id: String) { find(id)?.let { replace(it.removed()) } }
+    /** Met à la corbeille. Un post-it verrouillé reste en place. */
+    @Synchronized fun trash(id: String) { find(id)?.takeIf { !it.locked }?.let { n -> replace(n.edited { it.copy(trashed = true) }) } }
+
+    private fun inTrash(id: String) = state.value.firstOrNull { it.id == id && it.trashed && !it.deleted }
+    @Synchronized fun restore(id: String) { inTrash(id)?.let { n -> replace(n.edited { it.copy(trashed = false) }) } }
+
+    /** Effacement définitif, depuis la corbeille seulement. */
+    @Synchronized fun purge(id: String) { inTrash(id)?.let { replace(it.removed()) } }
 
     /** Fusionne ce qui vient du PC. Rend vrai si quelque chose a changé ici. */
     @Synchronized fun mergeIn(incoming: List<Note>): Boolean {

@@ -13,6 +13,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -61,29 +70,37 @@ fun AppTheme(content: @Composable () -> Unit) = MaterialTheme(
 fun NotePicture(note: Note, modifier: Modifier = Modifier, withText: Boolean = true, zoom: Float = 1f) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
+    val images by Sync.imagesVersion.collectAsState()
     BoxWithConstraints(modifier) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
         val key = if (withText) note else note.copy(text = "")
-        val image = remember(key, w, h) { NoteRenderer.render(context, note, w, h, density * zoom, withText).asImageBitmap() }
+        val image = remember(key, w, h, images) { NoteRenderer.render(context, note, w, h, density * zoom, withText).asImageBitmap() }
         Image(image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
     }
 }
 
 @Composable
-private fun NoteGrid(notes: List<Note>, padding: PaddingValues, onOpen: (Note) -> Unit) = LazyVerticalGrid(
+private fun NoteGrid(notes: List<Note>, padding: PaddingValues, onOpen: (Note) -> Unit, extra: @Composable (Note) -> Unit = {}) = LazyVerticalGrid(
     GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = padding,
     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
 ) {
-    items(notes, key = { it.id }) { n ->
+    items(notes, key = { it.id }) { n -> Column {
         NotePicture(n, Modifier.aspectRatio(1f).clip(RoundedCornerShape(12.dp)).clickable { onOpen(n) }
             .semantics { contentDescription = n.text.ifBlank { "Post-it vide" } }, zoom = .85f)
-    }
+        extra(n)
+    } }
 }
 
 @Composable
 fun ListScreen(
     notes: List<Note>, link: Link, pcName: String?, onOpen: (Note) -> Unit, onNew: () -> Unit, onScan: () -> Unit, onUnlink: () -> Unit,
+    trashed: Int = 0, onTrash: () -> Unit = {},
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var cat by rememberSaveable { mutableStateOf("") }
+    val cats = notes.map { it.category }.filter { it.isNotEmpty() }.distinct().sortedBy(::plain)
+    val chosen = cat.takeIf { it in cats }.orEmpty()
+    val shown = notes.filter { (chosen.isEmpty() || it.category == chosen) && plain(it.text + " " + it.category).contains(plain(query.trim())) }
     var dialog by remember { mutableStateOf(false) }
     Scaffold(
         floatingActionButton = {
@@ -109,9 +126,22 @@ fun ListScreen(
                 }
                 OutlinedButton({ if (link == Link.NONE) onScan() else dialog = true }) { Text(if (link == Link.NONE) "Relier au PC" else "Liaison", color = Ink) }
             }
+            if (notes.isNotEmpty()) OutlinedTextField(
+                query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text("Rechercher…") },
+                singleLine = true, shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+            )
+            if (cats.isNotEmpty() || trashed > 0) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+                if (cats.isNotEmpty()) FilterChip(chosen.isEmpty(), { cat = "" }, { Text("Toutes") })
+                for (c in cats) FilterChip(c == chosen, { cat = c }, { Text(c) })
+                if (trashed > 0) AssistChip(onTrash, { Text("Corbeille ($trashed)") })
+            }
             if (notes.isEmpty()) Box(Modifier.fillMaxSize().padding(40.dp), Alignment.Center) {
                 Text("Aucun post-it pour l’instant.\nTouche + pour créer le premier.", color = Soft, textAlign = TextAlign.Center)
-            } else NoteGrid(notes, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp + inner.calculateBottomPadding()), onOpen)
+            } else if (shown.isEmpty()) Text("Aucun post-it ne correspond.", Modifier.fillMaxWidth().padding(40.dp), color = Soft, textAlign = TextAlign.Center)
+            else NoteGrid(shown, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp + inner.calculateBottomPadding()), onOpen) { n ->
+                val info = listOfNotNull("🔒".takeIf { n.locked }, n.remind.takeIf { it > 0 }?.let { "⏰ " + whenText(it) }, n.category.ifEmpty { null })
+                if (info.isNotEmpty()) Text(info.joinToString(" · "), Modifier.padding(top = 4.dp), color = Soft, fontSize = 12.sp, maxLines = 1)
+            }
         }
     }
     if (dialog) AlertDialog(
@@ -136,48 +166,82 @@ fun PickScreen(notes: List<Note>, onPick: (Note) -> Unit, onNew: () -> Unit) = S
     }
 }
 
+private fun plain(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
+fun whenText(ms: Long): String = java.text.SimpleDateFormat("EEE d MMM HH:mm", java.util.Locale.FRANCE).format(java.util.Date(ms))
+
 @Composable
-fun EditorScreen(note: Note, onBack: () -> Unit, onChange: ((Note) -> Note) -> Unit, onPin: () -> Unit, onDelete: () -> Unit) {
+fun TrashScreen(notes: List<Note>, onBack: () -> Unit, onRestore: (Note) -> Unit, onPurge: (List<Note>) -> Unit) {
+    var ask by remember { mutableStateOf<List<Note>?>(null) }
+    Scaffold { inner ->
+        Column(Modifier.padding(top = inner.calculateTopPadding()).fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(8.dp, 10.dp, 16.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onBack) { Text("‹ Retour", color = Ink) }
+                Text("Corbeille", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (notes.isNotEmpty()) TextButton({ ask = notes }) { Text("Vider", color = Red) }
+            }
+            Text(if (notes.isEmpty()) "La corbeille est vide." else "Rien n’est effacé tant que tu ne vides pas la corbeille.", Modifier.padding(horizontal = 20.dp), color = Soft, fontSize = 14.sp)
+            NoteGrid(notes, PaddingValues(16.dp, 12.dp, 16.dp, 24.dp + inner.calculateBottomPadding()), onRestore) { n ->
+                Row {
+                    TextButton({ onRestore(n) }, contentPadding = PaddingValues(6.dp)) { Text("Restaurer") }
+                    TextButton({ ask = listOf(n) }, contentPadding = PaddingValues(6.dp)) { Text("Effacer", color = Red) }
+                }
+            }
+        }
+    }
+    ask?.let { list ->
+        AlertDialog(
+            onDismissRequest = { ask = null },
+            title = { Text(if (list.size == 1) "Effacer ce post-it ?" else "Effacer ces ${list.size} post-it ?") },
+            text = { Text("Cette action est définitive, sur le téléphone et sur le PC.") },
+            confirmButton = { TextButton({ ask = null; onPurge(list) }) { Text("Effacer", color = Red) } },
+            dismissButton = { TextButton({ ask = null }) { Text("Annuler") } },
+        )
+    }
+}
+
+/** Ce que l'éditeur demande à l'activité. */
+class EditorActions(
+    val back: () -> Unit, val pin: () -> Unit, val delete: () -> Unit,
+    val photo: () -> Unit, val draw: () -> Unit, val dictate: () -> Unit, val remind: () -> Unit,
+)
+
+@Composable
+fun EditorScreen(note: Note, categories: List<String>, onChange: ((Note) -> Note) -> Unit, act: EditorActions) {
     val context = LocalContext.current
     val style = remember { Style.get(context) }
     var confirm by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var field by remember(note.id) { mutableStateOf(TextFieldValue(note.text, TextRange(note.text.length))) }
+    // Texte changé ailleurs (PC, dictée) : on le reprend en gardant le curseur.
+    if (field.text != note.text) field = TextFieldValue(note.text, TextRange(field.selection.end.coerceAtMost(note.text.length)))
+    val write = { v: TextFieldValue -> field = v; onChange { it.copy(text = v.text) } }
+
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { inner ->
         Column(Modifier.padding(inner).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(8.dp, 6.dp, 16.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onBack) { Text("‹ Retour", color = Ink) }
+                TextButton(act.back) { Text("‹ Retour", color = Ink) }
                 Spacer(Modifier.weight(1f))
-                TextButton({ if (note.text.isBlank()) onDelete() else confirm = true }) { Text("Supprimer", color = Red) }
-                Button(onPin) { Text("Épingler") }
+                if (!note.locked) TextButton({ if (note.text.isBlank() && note.photo.isEmpty() && note.drawing.isEmpty()) act.delete() else confirm = true }) { Text("Supprimer", color = Red) }
+                Button(act.pin) { Text("Épingler") }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                PaperEditor(note, style, onChange, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).size(250.dp))
-
-                Title("Forme")
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                    for (s in style.shapes.values) NotePicture(
-                        note.copy(shape = s.id), Modifier.weight(1f).aspectRatio(1f).option(s.id == note.shape, s.label) { onChange { it.copy(shape = s.id) } }.padding(7.dp), withText = false,
-                    )
-                }
-                Title("Couleur du papier")
-                Colors(style.papers, note.paper) { c -> onChange { it.copy(paper = c) } }
-                Title("Police")
-                for (pair in style.fonts.chunked(3)) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-                    for (f in pair) {
-                        val on = f.id == note.font
-                        Box(
-                            Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Ink else Color.White)
-                                .clickable { onChange { it.copy(font = f.id) } }.semantics { selected = on }, Alignment.Center,
-                        ) { Text(f.label, fontFamily = family(f.id), fontSize = 16.sp, maxLines = 1, color = if (on) Color.White else Ink) }
+                PaperEditor(note, style, field, write, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).size(250.dp))
+                if (note.locked) {
+                    Text("🔒 Ce post-it est verrouillé : il ne peut être ni modifié ni supprimé.", Modifier.padding(vertical = 16.dp), color = Soft)
+                    Button({ onChange { it.copy(locked = false) } }, Modifier.fillMaxWidth()) { Text("Déverrouiller") }
+                } else {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                        Pill("☑ Cases", Modifier.weight(1f)) {
+                            val e = Cases.list(field.text, field.selection.min, field.selection.max)
+                            write(TextFieldValue(e.text, TextRange(e.pos)))
+                        }
+                        Pill("🎤 Dicter", Modifier.weight(1f), onClick = act.dictate)
                     }
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
+                        listOf("Papier", "Texte", "Options").forEachIndexed { i, t -> Pill(t, Modifier.weight(1f), tab == i) { tab = i } }
+                    }
+                    when (tab) { 0 -> PaperTab(note, style, onChange, act); 1 -> TextTab(note, style, onChange); else -> MoreTab(note, categories, onChange, act) }
                 }
-                Title("Taille du texte : ${note.size}")
-                Slider(
-                    note.size.toFloat(), { v -> onChange { it.copy(size = Math.round(v)) } },
-                    Modifier.semantics { contentDescription = "Taille du texte" },
-                    valueRange = style.sizes.first.toFloat()..style.sizes.last.toFloat(),
-                )
-                Title("Couleur du texte")
-                Colors(style.inks, note.ink) { c -> onChange { it.copy(ink = c) } }
                 Spacer(Modifier.height(28.dp))
             }
         }
@@ -185,10 +249,101 @@ fun EditorScreen(note: Note, onBack: () -> Unit, onChange: ((Note) -> Note) -> U
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Supprimer ce post-it ?") },
-        text = { Text(if (Sync.pairing(context) != null) "Il disparaîtra aussi du PC." else "Cette action est définitive.") },
-        confirmButton = { TextButton({ confirm = false; onDelete() }) { Text("Supprimer", color = Red) } },
+        text = { Text(if (Sync.pairing(context) != null) "Il ira dans la corbeille, ici et sur le PC." else "Il ira dans la corbeille.") },
+        confirmButton = { TextButton({ confirm = false; act.delete() }) { Text("Supprimer", color = Red) } },
         dismissButton = { TextButton({ confirm = false }) { Text("Annuler") } },
     )
+}
+
+@Composable
+private fun Pill(text: String, modifier: Modifier = Modifier, on: Boolean = false, deco: TextDecoration? = null, weight: FontWeight? = null, onClick: () -> Unit) = Box(
+    modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Ink else Color.White).clickable(onClick = onClick).semantics { selected = on },
+    Alignment.Center,
+) { Text(text, fontSize = 14.sp, maxLines = 1, color = if (on) Color.White else Ink, textDecoration = deco, fontWeight = weight) }
+
+@Composable
+private fun Choices(map: Map<String, String>, current: String, onPick: (String) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+    for ((k, label) in map) Pill(label, Modifier.weight(1f), k == current) { onPick(k) }
+}
+
+@Composable
+private fun PaperTab(note: Note, style: Style, onChange: ((Note) -> Note) -> Unit, act: EditorActions) {
+    Title("Forme")
+    for (row in style.shapes.values.chunked(6)) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+        for (s in row) NotePicture(
+            Note.create(style, 0).copy(id = "", shape = s.id, paper = note.paper),
+            Modifier.weight(1f).aspectRatio(1f).option(s.id == note.shape, s.label) { onChange { it.copy(shape = s.id) } }.padding(7.dp), withText = false,
+        )
+        repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+    Title("Couleur du papier")
+    Colors(style.papers, note.paper) { c -> onChange { it.copy(paper = c) } }
+    Title("Motif")
+    Choices(style.patterns, note.pattern) { k -> onChange { it.copy(pattern = k) } }
+    Title("Accroche")
+    Choices(style.pins, note.pin) { k -> onChange { it.copy(pin = k) } }
+    Title("Opacité du papier : ${note.alpha} %")
+    Slider(
+        note.alpha.toFloat(), { v -> onChange { it.copy(alpha = Math.round(v / 5) * 5) } }, Modifier.semantics { contentDescription = "Opacité du papier" },
+        valueRange = style.alpha.first.toFloat()..style.alpha.last.toFloat(),
+    )
+    Title("Image")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Pill(if (note.photo.isEmpty()) "🖼️ Photo" else "Enlever la photo", Modifier.weight(1f)) { if (note.photo.isEmpty()) act.photo() else onChange { it.copy(photo = "") } }
+        Pill(if (note.drawing.isEmpty()) "✏️ Dessiner" else "✏️ Dessin", Modifier.weight(1f), onClick = act.draw)
+    }
+}
+
+@Composable
+private fun TextTab(note: Note, style: Style, onChange: ((Note) -> Note) -> Unit) {
+    Title("Police")
+    for (row in style.fonts.chunked(3)) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+        for (f in row) {
+            val on = f.id == note.font
+            Box(
+                Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Ink else Color.White)
+                    .clickable { onChange { it.copy(font = f.id) } }.semantics { selected = on }, Alignment.Center,
+            ) { Text(f.label, fontFamily = family(f.id), fontSize = 16.sp, maxLines = 1, color = if (on) Color.White else Ink) }
+        }
+    }
+    Title("Mise en forme")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Pill("Gras", Modifier.weight(1f), note.bold, weight = FontWeight.Bold) { onChange { it.copy(bold = !it.bold) } }
+        Pill("Souligné", Modifier.weight(1f), note.underline, TextDecoration.Underline) { onChange { it.copy(underline = !it.underline) } }
+        Pill("Barré", Modifier.weight(1f), note.strike, TextDecoration.LineThrough) { onChange { it.copy(strike = !it.strike) } }
+    }
+    Title("Alignement")
+    Choices(style.aligns, note.align) { k -> onChange { it.copy(align = k) } }
+    Title("Taille du texte : ${note.size}")
+    Slider(
+        note.size.toFloat(), { v -> onChange { it.copy(size = Math.round(v)) } }, Modifier.semantics { contentDescription = "Taille du texte" },
+        valueRange = style.sizes.first.toFloat()..style.sizes.last.toFloat(),
+    )
+    Title("Couleur du texte")
+    Colors(style.inks, note.ink) { c -> onChange { it.copy(ink = c) } }
+}
+
+@Composable
+private fun MoreTab(note: Note, categories: List<String>, onChange: ((Note) -> Note) -> Unit, act: EditorActions) {
+    Title("Rappel")
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Pill(if (note.remind == 0L) "⏰ Ajouter un rappel" else "⏰ " + whenText(note.remind), Modifier.weight(1f), onClick = act.remind)
+        if (note.remind != 0L) Pill("Enlever", Modifier.width(90.dp)) { onChange { it.copy(remind = 0) } }
+    }
+    Text("Le téléphone et le PC te préviendront. Le post-it reste affiché.", Modifier.padding(top = 6.dp), color = Soft, fontSize = 13.sp)
+    Title("Catégorie")
+    var name by remember(note.id) { mutableStateOf(note.category) }
+    if (Note.category(name) != note.category) name = note.category
+    OutlinedTextField(
+        name, { v -> name = v.take(30).replace("\n", ""); onChange { it.copy(category = Note.category(name)) } }, Modifier.fillMaxWidth().semantics { contentDescription = "Catégorie" },
+        placeholder = { Text("Maison, Travail, Courses…") }, singleLine = true, shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
+    )
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        for (c in categories) if (c != note.category) AssistChip({ onChange { it.copy(category = c) } }, { Text(c) })
+    }
+    Title("Protection")
+    Pill("🔒 Verrouiller", Modifier.fillMaxWidth()) { onChange { it.copy(locked = true) } }
 }
 
 @Composable
@@ -197,35 +352,64 @@ private fun family(id: String): FontFamily {
     return remember(id) { FontFamily(NoteRenderer.typeface(context, id)) }
 }
 
-/** Le post-it lui-même, où l'on écrit directement. */
+/** Le post-it lui-même, où l'on écrit directement et où l'on coche les cases. */
 @Composable
-private fun PaperEditor(note: Note, style: Style, onChange: ((Note) -> Note) -> Unit, modifier: Modifier) = BoxWithConstraints(modifier) {
+private fun PaperEditor(note: Note, style: Style, field: TextFieldValue, write: (TextFieldValue) -> Unit, modifier: Modifier) = BoxWithConstraints(modifier) {
     val shape = style.shapes.getValue(note.shape)
     val (l, t, r, b) = shape.box
-    var field by remember(note.id) { mutableStateOf(TextFieldValue(note.text, TextRange(note.text.length))) }
-    // Texte changé ailleurs (PC) : on le reprend en gardant le curseur.
-    if (field.text != note.text) field = TextFieldValue(note.text, TextRange(field.selection.end.coerceAtMost(note.text.length)))
     NotePicture(note, Modifier.fillMaxSize(), withText = false)
-    val textSize = with(LocalDensity.current) { note.size.dp.toSp() }
     val ts = TextStyle(
-        color = hex(note.ink), fontFamily = family(note.font), fontSize = textSize, lineHeight = 1.25.em,
-        textAlign = if (shape.centered) TextAlign.Center else TextAlign.Start,
+        color = hex(note.ink), fontFamily = family(note.font), fontSize = with(LocalDensity.current) { note.size.dp.toSp() }, lineHeight = 1.25.em,
+        fontWeight = if (note.bold) FontWeight.Bold else FontWeight.Normal,
+        textDecoration = TextDecoration.combine(listOfNotNull(TextDecoration.Underline.takeIf { note.underline }, TextDecoration.LineThrough.takeIf { note.strike })),
+        textAlign = when (NoteRenderer.align(note, shape)) { "center" -> TextAlign.Center; "right" -> TextAlign.End; else -> TextAlign.Start },
     )
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val current by rememberUpdatedState(field)
+    val send by rememberUpdatedState(write)
     BasicTextField(
         field,
         { v ->
             val capped = if (v.text.length > Note.MAX_TEXT) v.copy(text = v.text.take(Note.MAX_TEXT)) else v
-            field = capped
-            onChange { it.copy(text = capped.text) }
+            val p = field.selection.start
+            val entered = field.selection.collapsed && capped.text.length == field.text.length + 1 && capped.text.getOrNull(p) == '\n' && capped.text.removeRange(p, p + 1) == field.text
+            val next = if (entered) Cases.enter(field.text, p) else null
+            write(next?.let { TextFieldValue(it.text, TextRange(it.pos)) } ?: capped)
         },
         Modifier.offset(maxWidth * l / 100, maxHeight * t / 100).size(maxWidth * (r - l) / 100, maxHeight * (b - t) / 100)
-            .semantics { contentDescription = "Texte du post-it" },
-        textStyle = ts, cursorBrush = SolidColor(hex(note.ink)),
+            .semantics { contentDescription = "Texte du post-it" }
+            .pointerInput(note.locked) {
+                if (note.locked) return@pointerInput
+                // Un appui sur une case la coche, sans ouvrir le clavier.
+                awaitEachGesture {
+                    val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                    val text = current.text
+                    val at = layout?.takeIf { it.layoutInput.text.text == text }?.let { box(it, text, down.position) } ?: return@awaitEachGesture
+                    down.consume()
+                    val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+                    up.consume()
+                    Cases.tick(text, at)?.let { send(TextFieldValue(it.text, current.selection)) }
+                }
+            },
+        readOnly = note.locked, textStyle = ts, cursorBrush = SolidColor(hex(note.ink)), onTextLayout = { layout = it },
         decorationBox = { inner ->
             if (field.text.isEmpty()) Text("Écris ici…", Modifier.fillMaxWidth(), style = ts.copy(color = ts.color.copy(alpha = .5f)))
             inner()
         },
     )
+}
+
+/** Position de la case touchée, ou null. */
+private fun box(layout: TextLayoutResult, text: String, p: Offset): Int? {
+    var i = 0
+    while (i < text.length) {
+        if (text.startsWith("☐ ", i) || text.startsWith("☑ ", i)) {
+            val r = layout.getBoundingBox(i)
+            if (p.y in r.top..r.bottom && p.x in r.left - 24..r.right + 16) return i
+        }
+        i = text.indexOf('\n', i).let { if (it < 0) text.length else it + 1 }
+    }
+    return null
 }
 
 @Composable

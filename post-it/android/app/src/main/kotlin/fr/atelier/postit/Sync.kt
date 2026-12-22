@@ -23,6 +23,8 @@ enum class Link { NONE, SEARCHING, OK, UNREACHABLE, REFUSED }
 /** Liaison avec le PC, partagée entre l'appli ouverte et la tâche de fond. */
 object Sync {
     val link = MutableStateFlow(Link.NONE)
+    /** Change quand des images arrivent : les écrans se redessinent. */
+    val imagesVersion = MutableStateFlow(0)
     private val mutex = Mutex()
 
     private fun prefs(c: Context) = c.getSharedPreferences("liaison", Context.MODE_PRIVATE)
@@ -56,7 +58,9 @@ object Sync {
             val p = pairing(context) ?: run { link.value = Link.NONE; return@withContext }
             if (link.value == Link.NONE) link.value = Link.SEARCHING
             val store = NoteStore.get(context)
-            val r = SyncClient(Style.get(context)).sync(p, store.notes.value)
+            val images = ImageStore.get(context)
+            val before = images.list().size
+            val r = SyncClient(Style.get(context)).sync(p, store.notes.value, images)
             // Relié à un autre PC, ou dissocié, pendant l'échange : on ignore le résultat.
             if (pairing(context)?.key?.contentEquals(p.key) != true) return@withContext
             when (r) {
@@ -65,7 +69,10 @@ object Sync {
                         val known = p.copy(hosts = (listOf(r.host) + p.hosts).distinct().take(6))
                         prefs(context).edit { putString("pc", known.toJson().toString()) }
                     }
-                    if (store.mergeIn(r.notes)) NoteWidget.updateAll(context)
+                    val changed = store.mergeIn(r.notes)
+                    if (images.list().size != before) imagesVersion.value++
+                    if (changed || images.list().size != before) NoteWidget.updateAll(context)
+                    if (changed) Reminders.refresh(context)
                     link.value = Link.OK
                 }
                 SyncResult.Refused -> link.value = Link.REFUSED
