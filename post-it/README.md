@@ -16,7 +16,7 @@ Un post-it reste affiché jusqu'à ce que tu le supprimes.
 
 ## Utiliser
 
-- **Téléphone** : crée un post-it, puis « Épingler ». Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
+- **Téléphone** : crée un post-it, puis « Épingler ». Si tu ne le vois pas, regarde les autres pages de l'écran d'accueil : Android le pose là où il y a de la place. Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
 - **PC** : écris directement sur le post-it. La barre du dessous sert à le déplacer (⠿), en créer un autre (+), changer son style (🎨), le garder au premier plan (⇧), le supprimer (✕) et l'agrandir (◢).
 - La position, la taille du post-it et l'épinglage sont propres à chaque appareil. Le texte et le style sont partagés.
 

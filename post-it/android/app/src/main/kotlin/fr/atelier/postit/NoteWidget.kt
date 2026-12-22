@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import android.widget.Toast
 import androidx.core.content.edit
 import kotlin.concurrent.thread
 
@@ -57,7 +58,8 @@ class NoteWidget : AppWidgetProvider() {
             return manager.requestPinAppWidget(ComponentName(context, NoteWidget::class.java), preview, done)
         }
 
-        fun update(context: Context, widgetId: Int) {
+        /** Une mise à jour à la fois : sinon un dessin lent, commencé avant une modification, pourrait s'afficher après elle. */
+        @Synchronized fun update(context: Context, widgetId: Int) {
             val manager = AppWidgetManager.getInstance(context)
             val noteId = prefs(context).getString("$widgetId", null)
             val note = noteId?.let { NoteStore.get(context).find(it) }
@@ -111,6 +113,9 @@ class PinnedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val noteId = intent.getStringExtra(NoteWidget.NOTE_ID) ?: return
-        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) NoteWidget.bind(context, widgetId, noteId)
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        Toast.makeText(context, "Post-it épinglé. Si tu ne le vois pas, regarde les autres pages de l’écran d’accueil.", Toast.LENGTH_LONG).show()
+        val pending = goAsync()
+        thread { try { NoteWidget.bind(context, widgetId, noteId) } finally { pending.finish() } }
     }
 }
