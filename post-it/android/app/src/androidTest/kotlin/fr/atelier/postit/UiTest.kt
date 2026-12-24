@@ -196,5 +196,14 @@ class UiTest {
         store.trash(n.id)
         NoteWidget.updateAll(app)
         waitFor("widget d'une note supprimée", By.textStartsWith("Post-it supprimé"))
+        // Un post-it venu du PC prend la place libérée, sans passer par le lanceur.
+        val count = manager.getAppWidgetIds(me).size
+        val pc = Note.create(Style.get(app), System.currentTimeMillis()).copy(text = "Venu du PC", shape = "heart")
+        store.mergeIn(listOf(pc))
+        NoteWidget.updateAll(app)
+        waitFor("post-it du PC dans la place libre", By.desc("Venu du PC"))
+        device.takeScreenshot(file("place"))
+        assertEquals(count, manager.getAppWidgetIds(me).size)
+        assertEquals(NoteWidget.Companion.Place.SHOWN, NoteWidget.placeFor(app, pc.id).first)
     }
 }

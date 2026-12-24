@@ -8,7 +8,7 @@ Un post-it reste affiché jusqu'à ce que tu le supprimes.
 
 **Sur le PC** : lance `Post-it-Setup-1.1.0.exe`. Windows peut afficher « Windows a protégé votre ordinateur » (programme non signé) : « Informations complémentaires », puis « Exécuter quand même ». Post-it vit ensuite dans la zone de notification, près de l'horloge. Sans installation : extrais tout le ZIP dans un dossier, puis ouvre `Post-it.exe`.
 
-**Sur le téléphone** : ouvre `Post-it-1.1.0.apk` et accepte l'installation depuis cette source. Sur un Samsung, si l'installation est bloquée : Paramètres, Sécurité et confidentialité, Blocage automatique.
+**Sur le téléphone** : ouvre `Post-it-1.2.0-S24.apk` et accepte l'installation depuis cette source. Sur un Samsung, si l'installation est bloquée : Paramètres, Sécurité et confidentialité, Blocage automatique.
 
 **Mettre à jour** : installe la nouvelle version par-dessus l'ancienne, sans rien désinstaller, et sur les deux appareils. Les post-it sont conservés.
 
@@ -16,7 +16,7 @@ Un post-it reste affiché jusqu'à ce que tu le supprimes.
 
 ## Utiliser
 
-- **Téléphone** : crée un post-it, puis « Épingler ». Si tu ne le vois pas, regarde les autres pages de l'écran d'accueil : Android le pose là où il y a de la place. Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
+- **Téléphone** : crée un post-it, puis « Épingler ». Si tu ne le vois pas, regarde les autres pages de l'écran d'accueil : Android le pose là où il y a de la place. « + Place sur l'accueil » ajoute une place libre : les nouveaux post-it, du téléphone comme du PC, remplissent ces places tout seuls. Avec Home Up (Samsung), un élément ajouté peut rester caché jusqu'à ce que Home Up soit désactivé puis réactivé ; remplir une place déjà posée ne passe pas par là. Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
 - **PC** : écris directement sur le post-it. La barre du dessous sert à le déplacer (⠿), en créer un autre (+), changer son style (🎨), le garder au premier plan (⇧), le supprimer (✕) et l'agrandir (◢).
 - La position, la taille du post-it et l'épinglage sont propres à chaque appareil. Le texte et le style sont partagés.
 

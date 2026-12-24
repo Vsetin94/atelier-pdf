@@ -54,3 +54,11 @@ Langages, bibliothèques, protocole, liste exacte des polices (libres, identique
 - **Verrou** : ni modification ni suppression tant qu'il est actif.
 - Bouton « 🎨 » à la place de « Aa ».
 - Échange : la requête ajoute `have` (images possédées) et `blobs` ; la réponse ajoute `need` et `blobs`. Champs absents = version 1.0.
+
+## 1.2 (S24) : places sur l'écran d'accueil
+
+Constat sur un S24 avec Home Up (disposition libre) : un widget épinglé est bien ajouté mais reste invisible jusqu'à la réactivation de Home Up. On évite donc d'ajouter des widgets.
+
+- Un widget sans post-it, ou dont le post-it est à la corbeille, est une place libre.
+- Un nouveau post-it (créé sur le téléphone, reçu du PC ou restauré) prend la première place libre ; sinon il attend. Un post-it affiché n'est jamais remplacé.
+- « Épingler » utilise d'abord une place libre, puis propose de réutiliser un doublon, puis passe par le lanceur. Un post-it déjà affiché est signalé.

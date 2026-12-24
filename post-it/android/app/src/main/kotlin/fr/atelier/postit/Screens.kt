@@ -97,7 +97,7 @@ private fun NoteGrid(notes: List<Note>, padding: PaddingValues, onOpen: (Note) -
 @Composable
 fun ListScreen(
     notes: List<Note>, link: Link, pcName: String?, onOpen: (Note) -> Unit, onNew: () -> Unit, onScan: () -> Unit, onUnlink: () -> Unit,
-    trashed: Int = 0, onTrash: () -> Unit = {},
+    trashed: Int = 0, onTrash: () -> Unit = {}, onAddPlace: () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var cat by rememberSaveable { mutableStateOf("") }
@@ -133,10 +133,11 @@ fun ListScreen(
                 query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text("Rechercher…") },
                 singleLine = true, shape = RoundedCornerShape(14.dp), colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White, focusedContainerColor = Color.White),
             )
-            if (cats.isNotEmpty() || trashed > 0) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
                 if (cats.isNotEmpty()) FilterChip(chosen.isEmpty(), { cat = "" }, { Text("Toutes") })
                 for (c in cats) FilterChip(c == chosen, { cat = c }, { Text(c) })
                 if (trashed > 0) AssistChip(onTrash, { Text("Corbeille ($trashed)") })
+                AssistChip(onAddPlace, { Text("+ Place sur l’accueil") })
             }
             if (notes.isEmpty()) Box(Modifier.fillMaxSize().padding(40.dp), Alignment.Center) {
                 Text("Aucun post-it pour l’instant.\nTouche + pour créer le premier.", color = Soft, textAlign = TextAlign.Center)

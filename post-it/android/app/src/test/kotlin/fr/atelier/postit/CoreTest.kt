@@ -52,6 +52,27 @@ class CoreTest {
         assertNull(s.find(n.id))
     }
 
+    @Test fun `places de l'accueil, remplies sans jamais remplacer un post-it affiché`() {
+        val w = listOf(1, 2, 3)
+        // Première fois : les anciennes notes ne prennent pas les places.
+        val a = Slots.fill(w, mapOf(1 to "a"), listOf("a", "b"), null, emptyList())
+        assertEquals(mapOf(1 to "a"), a.bound); assertTrue(a.waiting.isEmpty())
+        // Trois nouvelles pour deux places : la dernière attend.
+        val b = Slots.fill(w, a.bound, listOf("a", "b", "c", "d", "e"), a.known, a.waiting)
+        assertEquals(mapOf(1 to "a", 2 to "c", 3 to "d"), b.bound); assertEquals(listOf("e"), b.waiting)
+        assertEquals(b, Slots.fill(w, b.bound, listOf("a", "b", "c", "d", "e"), b.known, b.waiting))
+        // « a » supprimé : sa place va à celle qui attendait.
+        val c = Slots.fill(w, b.bound, listOf("b", "c", "d", "e"), b.known, b.waiting)
+        assertEquals("e", c.bound[1]); assertTrue(c.waiting.isEmpty())
+        // Restauré sans place : il attend, puis prend la place ajoutée.
+        val d = Slots.fill(w, c.bound, listOf("a", "b", "c", "d", "e"), c.known, c.waiting)
+        assertEquals(listOf("a"), d.waiting)
+        assertEquals("a", Slots.fill(w + 4, d.bound, listOf("a", "b", "c", "d", "e"), d.known, d.waiting).bound[4])
+        assertEquals(2, Slots.duplicate(w, mapOf(1 to "a", 2 to "a", 3 to "b"), listOf("a", "b")))
+        assertNull(Slots.duplicate(w, mapOf(1 to "a", 2 to "b", 3 to "c"), listOf("a", "b", "c")))
+        assertEquals(3, Slots.free(w, mapOf(1 to "a", 2 to "b", 3 to "x"), listOf("a", "b")))
+    }
+
     @Test fun `verrou, ni modification ni corbeille`() {
         val s = NoteStore(tmp(), style)
         val n = s.create()

@@ -21,6 +21,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,6 +81,26 @@ class MainActivity : ComponentActivity() {
     private var drawing by mutableStateOf(false)
     private var inTrash by mutableStateOf(false)
     private var asked = false
+
+    private var pinAsk by mutableStateOf<Triple<NoteWidget.Companion.Place, Int, String>?>(null)
+
+    /** Une place existante d'abord : le lanceur n'a alors rien à ajouter. */
+    private fun pin(id: String) {
+        val (place, widget) = NoteWidget.placeFor(this, id)
+        when {
+            widget == null -> requestPin(id)
+            place == NoteWidget.Companion.Place.FREE -> fillPlace(widget, id)
+            else -> pinAsk = Triple(place, widget, id)
+        }
+    }
+    private fun fillPlace(widget: Int, id: String) {
+        val app = applicationContext
+        thread { NoteWidget.bind(app, widget, id) }
+        toast("C’est fait : le post-it est à sa place sur l’écran d’accueil.")
+    }
+    private fun requestPin(id: String?) {
+        if (!NoteWidget.requestPin(this, id)) toast("Ajoute le widget Post-it depuis l’écran d’accueil : appui long, puis Widgets.")
+    }
 
     private fun dictate() = try {
         dictation.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -140,7 +163,7 @@ class MainActivity : ComponentActivity() {
                         open, visible.map { it.category }.filter { it.isNotEmpty() }.distinct(), { change -> store.edit(open.id, change) },
                         EditorActions(
                             back = { openId = null },
-                            pin = { if (!NoteWidget.requestPin(this, open.id)) toast("Ajoute le widget Post-it depuis l’écran d’accueil : appui long, puis Widgets.") },
+                            pin = { pin(open.id) },
                             delete = { store.trash(open.id); openId = null },
                             photo = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             draw = { drawing = true }, dictate = ::dictate, remind = { chooseReminder(open) },
@@ -157,8 +180,18 @@ class MainActivity : ComponentActivity() {
                     notes = visible, link = link, pcName = if (link == Link.NONE) null else Sync.pairing(this)?.name,
                     onOpen = { openId = it.id }, onNew = { drawing = false; openId = store.create().id },
                     onScan = ::startScan, onUnlink = { Sync.unpair(this) },
-                    trashed = notes.count { it.trashed && !it.deleted }, onTrash = { inTrash = true },
+                    trashed = notes.count { it.trashed && !it.deleted }, onTrash = { inTrash = true }, onAddPlace = { requestPin(null) },
                 )
+                pinAsk?.let { (place, widget, id) ->
+                    val shown = place == NoteWidget.Companion.Place.SHOWN
+                    AlertDialog(
+                        onDismissRequest = { pinAsk = null },
+                        title = { Text(if (shown) "Déjà sur l’écran d’accueil" else "Réutiliser un doublon ?") },
+                        text = { Text(if (shown) "Ce post-it est déjà posé. Si tu ne le vois pas, regarde les autres pages de l’écran d’accueil." else "Un autre post-it est affiché en plusieurs exemplaires. L’un d’eux peut laisser sa place à celui-ci.") },
+                        confirmButton = { TextButton({ pinAsk = null; if (!shown) fillPlace(widget, id) }) { Text(if (shown) "OK" else "Réutiliser") } },
+                        dismissButton = { TextButton({ pinAsk = null; requestPin(id) }) { Text(if (shown) "Ajouter un autre exemplaire" else "Ajouter à côté") } },
+                    )
+                }
             }
         }
     }
