@@ -177,16 +177,20 @@ class UiTest {
         store.edit(n.id) { it.copy(text = "Dentiste 14 h", shape = "star") }
         rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription("Dentiste 14 h").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Dentiste 14 h").performClick()
-        rule.onNodeWithText("Épingler").performClick()
-        val addButton = By.clickable(true).text(Pattern.compile("(?i)(add to home screen|add automatically|ajouter.*)"))
-        val add = waitFor("bouton Ajouter", addButton)
-        device.takeScreenshot(file("epingler"))
         val manager = AppWidgetManager.getInstance(app)
         val me = ComponentName(app, NoteWidget::class.java)
         val before = manager.getAppWidgetIds(me).size
-        // La fenêtre du système a pu se redessiner : on reprend le bouton juste avant d'appuyer.
-        try { add.click() } catch (_: StaleObjectException) { waitFor("bouton Ajouter", addButton).click() }
-        rule.waitUntil(60_000) { manager.getAppWidgetIds(me).size > before }
+        // Une place libre se remplit directement ; sinon, le lanceur demande l'accord.
+        val direct = NoteWidget.placeFor(app, n.id).first == NoteWidget.Companion.Place.FREE || NoteWidget.placeFor(app, n.id).first == NoteWidget.Companion.Place.SHOWN
+        rule.onNodeWithText("Épingler").performClick()
+        if (!direct) {
+            val addButton = By.clickable(true).text(Pattern.compile("(?i)(add to home screen|add automatically|ajouter.*)"))
+            val add = waitFor("bouton Ajouter", addButton)
+            device.takeScreenshot(file("epingler"))
+            // La fenêtre du système a pu se redessiner : on reprend le bouton juste avant d'appuyer.
+            try { add.click() } catch (_: StaleObjectException) { waitFor("bouton Ajouter", addButton).click() }
+            rule.waitUntil(60_000) { manager.getAppWidgetIds(me).size > before }
+        } else assertEquals(before, manager.getAppWidgetIds(me).size)
         waitForWidget("widget dessiné", By.desc("Dentiste 14 h"))
         device.takeScreenshot(file("accueil"))
         if (keep) return

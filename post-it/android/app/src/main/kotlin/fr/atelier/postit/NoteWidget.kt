@@ -111,6 +111,8 @@ class NoteWidget : AppWidgetProvider() {
             return RemoteViews(context.packageName, R.layout.note_widget).apply {
                 setImageViewBitmap(R.id.image, bmp)
                 setContentDescription(R.id.image, note.text.ifBlank { "Post-it vide" })
+                // Le lanceur garde la vue précédente : après une place vide, l'image serait restée cachée.
+                setViewVisibility(R.id.image, View.VISIBLE)
                 setViewVisibility(R.id.message, View.GONE)
             }
         }
