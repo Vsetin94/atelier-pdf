@@ -16,7 +16,7 @@ Un post-it reste affiché jusqu'à ce que tu le supprimes.
 
 ## Utiliser
 
-- **Téléphone** : crée un post-it, puis « Épingler ». Si tu ne le vois pas, regarde les autres pages de l'écran d'accueil : Android le pose là où il y a de la place. « + Place sur l'accueil » ajoute une place libre : les nouveaux post-it, du téléphone comme du PC, remplissent ces places tout seuls. Avec Home Up (Samsung), un élément ajouté peut rester caché jusqu'à ce que Home Up soit désactivé puis réactivé ; remplir une place déjà posée ne passe pas par là. Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
+- **Téléphone** : crée un post-it, puis « Épingler ». Si tu ne le vois pas, regarde les autres pages de l'écran d'accueil : Android le pose là où il y a de la place. « + Place sur l'accueil » ajoute une place libre : les nouveaux post-it, du téléphone comme du PC, remplissent ces places tout seuls. Appui long sur le widget pour changer sa taille, simple appui pour l'ouvrir.
 - **PC** : écris directement sur le post-it. La barre du dessous sert à le déplacer (⠿), en créer un autre (+), changer son style (🎨), le garder au premier plan (⇧), le supprimer (✕) et l'agrandir (◢).
 - La position, la taille du post-it et l'épinglage sont propres à chaque appareil. Le texte et le style sont partagés.
 

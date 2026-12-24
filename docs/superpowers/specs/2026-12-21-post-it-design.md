@@ -57,7 +57,7 @@ Langages, bibliothèques, protocole, liste exacte des polices (libres, identique
 
 ## 1.2 (S24) : places sur l'écran d'accueil
 
-Constat sur un S24 avec Home Up (disposition libre) : un widget épinglé est bien ajouté mais reste invisible jusqu'à la réactivation de Home Up. On évite donc d'ajouter des widgets.
+Constat sur un S24 : un widget épinglé restait invisible jusqu'à ce que l'écran d'accueil soit redessiné. Cause la plus probable, reproduite sur émulateur : l'image, cachée par la vue « place vide », n'était pas réaffichée au remplissage (corrigé). Les places évitent en plus d'épingler chaque post-it.
 
 - Un widget sans post-it, ou dont le post-it est à la corbeille, est une place libre.
 - Un nouveau post-it (créé sur le téléphone, reçu du PC ou restauré) prend la première place libre ; sinon il attend. Un post-it affiché n'est jamais remplacé.
